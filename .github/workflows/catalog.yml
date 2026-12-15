@@ -1,0 +1,29 @@
+name: Gamer X catalog
+on:
+  push:
+    branches: [main]
+    paths: ['.github/catalog-command.json']
+permissions:
+  contents: read
+concurrency:
+  group: gamer-x-catalog
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Apply catalog command
+        env:
+          CATALOG_TOKEN: ${{ secrets.CATALOG_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request
+          token=os.environ['CATALOG_TOKEN']
+          if not token: raise SystemExit('Missing CATALOG_TOKEN')
+          with open('.github/catalog-command.json') as f: command=json.load(f)
+          req=urllib.request.Request('https://gamer-x.pages.dev/api/catalog-automation',data=json.dumps(command).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'},method='POST')
+          with urllib.request.urlopen(req,timeout=30) as r:
+              print(r.read().decode())
+          PY

@@ -1,0 +1,24 @@
+export async function onRequest({request,env}) {
+const headers={'Content-Type':'application/json','Cache-Control':'no-store'};
+const out=(v,status=200)=>new Response(JSON.stringify(v),{status,headers});
+try {
+if(request.method==='GET') {const r=await env.DB.prepare('SELECT * FROM products ORDER BY featured DESC,id DESC').all();return out(r.results);}
+if(request.method!=='POST')return out({error:'Método no permitido'},405);
+if(request.headers.get('Origin')!==new URL(request.url).origin)return out({error:'Origen inválido'},403);
+if(!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<20)return out({error:'Configuración pendiente'},503);
+const p=await request.json();
+const enc=new TextEncoder();const key=await crypto.subtle.importKey('raw',enc.encode(env.ADMIN_PASSWORD),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+const candidate=await crypto.subtle.importKey('raw',enc.encode(String(p.password||' ')),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+const msg=enc.encode('gamer-x-admin');const sig=await crypto.subtle.sign('HMAC',candidate,msg);
+if(!await crypto.subtle.verify('HMAC',key,sig,msg))return out({error:'Contraseña incorrecta'},401);
+if(p.action==='login')return out({ok:true});
+if(p.action==='delete'){await env.DB.prepare('DELETE FROM products WHERE id=?').bind(Number(p.id)).run();return out({ok:true});}
+if(p.action!=='save')return out({error:'Acción inválida'},400);
+const name=String(p.name||'').trim(),price=p.price_cents===null?null:Number(p.price_cents),img=String(p.image_url||'');
+if(!name||name.length>200||price!==null&&(!Number.isSafeInteger(price)||price<0)||img&&!/^https:\/\//i.test(img))return out({error:'Datos inválidos'},400);
+const vals=[name,String(p.description||'').slice(0,4000),String(p.category||''),String(p.platform||''),price,img.slice(0,2000),p.available?1:0,p.featured?1:0];
+if(p.id)await env.DB.prepare('UPDATE products SET name=?,description=?,category=?,platform=?,price_cents=?,image_url=?,available=?,featured=? WHERE id=?').bind(...vals,Number(p.id)).run();
+else await env.DB.prepare('INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) VALUES(?,?,?,?,?,?,?,?)').bind(...vals).run();
+return out({ok:true});
+}catch(e){return out({error:'No se pudo completar la operación'},500);}
+}

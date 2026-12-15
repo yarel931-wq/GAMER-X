@@ -25,10 +25,28 @@ jobs:
           token=os.environ['CATALOG_TOKEN']
           if not token: raise SystemExit('Missing CATALOG_TOKEN')
           with open('.github/catalog-command.json') as f: command=json.load(f)
+          def products():
+              req=urllib.request.Request('https://gamer-x.pages.dev/api/products',headers={'User-Agent':'GamerX-Catalog/1.0','Accept':'application/json'})
+              with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as r: return json.load(r)
+          target=None
+          if command.get('action')=='edit_price_by_name':
+              matches=[p for p in products() if p['name'].strip().casefold()==command['name'].strip().casefold()]
+              if len(matches)!=1: raise SystemExit('Product missing or ambiguous; no changes')
+              target=matches[0]
+              if target['price_cents']==command['price_cents']:
+                  print('Price already verified'); raise SystemExit(0)
+              if target['price_cents']!=command['expected_price_cents']: raise SystemExit('Unexpected current price; no changes')
+              command={'action':'edit','id':target['id'],'product':{'price_cents':command['price_cents']}}
           req=urllib.request.Request('https://gamer-x.pages.dev/api/catalog-automation',data=json.dumps(command).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','User-Agent':'GamerX-Catalog/1.0','Accept':'application/json'},method='POST')
           try:
               with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as r:
-                  print(r.read().decode())
+                  result=json.load(r)
+                  if not result.get('ok'): raise SystemExit('Operation failed')
+                  print(json.dumps(result))
+              if target is not None:
+                  verified=[p for p in products() if p['id']==target['id']]
+                  if len(verified)!=1 or verified[0]['price_cents']!=command['product']['price_cents']: raise SystemExit('Price verification failed')
+                  print('Verified price cents:',verified[0]['price_cents'])
           except urllib.error.HTTPError as e:
               body=e.read(4096).decode(errors='replace').lower()
               print('HTTP status:',e.code,'content type:',e.headers.get('Content-Type'),'CF-Ray:',e.headers.get('CF-Ray'))

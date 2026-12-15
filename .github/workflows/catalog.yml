@@ -20,12 +20,14 @@ jobs:
         run: |
           python3 - <<'PY'
           import os,json,urllib.request,urllib.error
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl): return None
           token=os.environ['CATALOG_TOKEN']
           if not token: raise SystemExit('Missing CATALOG_TOKEN')
           with open('.github/catalog-command.json') as f: command=json.load(f)
-          req=urllib.request.Request('https://gamer-x.pages.dev/api/catalog-automation',data=json.dumps(command).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'},method='POST')
+          req=urllib.request.Request('https://gamer-x.pages.dev/api/catalog-automation',data=json.dumps(command).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','User-Agent':'GamerX-Catalog/1.0','Accept':'application/json'},method='POST')
           try:
-              with urllib.request.urlopen(req,timeout=30) as r:
+              with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as r:
                   print(r.read().decode())
           except urllib.error.HTTPError as e:
               body=e.read(4096).decode(errors='replace').lower()

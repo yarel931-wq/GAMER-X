@@ -1,1 +1,1 @@
-{"action":"test","diagnostic":3}
+{"action":"edit_price_by_name","name":"Dead Island 2 ultimate edition","expected_price_cents":20000,"price_cents":9000}

@@ -19,11 +19,17 @@ jobs:
           CATALOG_TOKEN: ${{ secrets.CATALOG_TOKEN }}
         run: |
           python3 - <<'PY'
-          import os,json,urllib.request
+          import os,json,urllib.request,urllib.error
           token=os.environ['CATALOG_TOKEN']
           if not token: raise SystemExit('Missing CATALOG_TOKEN')
           with open('.github/catalog-command.json') as f: command=json.load(f)
           req=urllib.request.Request('https://gamer-x.pages.dev/api/catalog-automation',data=json.dumps(command).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json'},method='POST')
-          with urllib.request.urlopen(req,timeout=30) as r:
-              print(r.read().decode())
+          try:
+              with urllib.request.urlopen(req,timeout=30) as r:
+                  print(r.read().decode())
+          except urllib.error.HTTPError as e:
+              body=e.read(4096).decode(errors='replace').lower()
+              print('HTTP status:',e.code,'content type:',e.headers.get('Content-Type'),'CF-Ray:',e.headers.get('CF-Ray'))
+              print('Diagnostic flags:',{s:s in body for s in ['cloudflare','error 1010','error 1020','challenge','access denied','unauthorized','automation disabled']})
+              raise SystemExit(1)
           PY

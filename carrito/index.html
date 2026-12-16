@@ -139,6 +139,12 @@ Seguir comprando
 
 <script>
 let cart = [];
+if (new URLSearchParams(location.search).get("prueba") === "1") {
+  const key = prompt("Clave privada de prueba");
+  if (key) sessionStorage.setItem("gxTestKey", key);
+  else sessionStorage.removeItem("gxTestKey");
+  history.replaceState(null, "", location.pathname);
+}
 let rows = [];
 let loaded = false;
 let busy = false;
@@ -260,7 +266,8 @@ payButton.onclick = async () => {
     const response = await fetch("/api/pay/checkout", {
       method: "POST",
       headers: {
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "X-Checkout-Test-Key": sessionStorage.getItem("gxTestKey") || ""
       },
       body: JSON.stringify({
         action: "create",

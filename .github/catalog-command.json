@@ -1,17 +1,13 @@
 {
-  "action": "edit_batch",
-  "edits": [
-    {
-      "name": "Dead Island 2 Ultimate Edition",
-      "product": {
-        "description": "Código región MX"
-      }
-    },
-    {
-      "name": "HBO Max 1 mes Plan Premium - 1 perfil, 1 dispositivo",
-      "product": {
-        "name": "HBO Max 1 mes Plan Premium - 1 perfil - 1 dispositivo"
-      }
-    }
-  ]
+  "action": "add",
+  "official_xbox_id": "BZ271JBBZ9DC",
+  "product": {
+    "name": "Resident Evil 2 Deluxe Edition",
+    "description": "Código región Argentina",
+    "category": "Videojuegos",
+    "platform": "Xbox",
+    "price_cents": null,
+    "available": true,
+    "featured": false
+  }
 }

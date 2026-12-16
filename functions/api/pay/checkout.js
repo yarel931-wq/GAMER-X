@@ -493,7 +493,7 @@ async function validatePayment(env, order, p) {
   `).bind(order.id).first();
 
   if (done.status === "delivered") {
-    return receipt(env, done);
+    return await receipt(env, done);
   }
 
   return out({
@@ -531,7 +531,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (p.action === "create") {
-      return createOrder(env, p);
+      return await createOrder(env, p);
     }
 
     if (!["validate", "status"].includes(p.action)) {
@@ -560,14 +560,14 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (order.status === "delivered") {
-      return receipt(env, order);
+      return await receipt(env, order);
     }
 
     if (order.status !== "pending") {
       return out({ status: order.status });
     }
 
-    return validatePayment(env, order, p);
+    return await validatePayment(env, order, p);
 
   } catch (error) {
     console.warn("GX checkout:", error.name);

@@ -6,7 +6,12 @@ if(request.method==='GET') {const r=await env.DB.prepare('SELECT * FROM products
 if(request.method!=='POST')return out({error:'Método no permitido'},405);
 if(request.headers.get('Origin')!==new URL(request.url).origin)return out({error:'Origen inválido'},403);
 if(!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<20)return out({error:'Configuración pendiente'},503);
-const p=await request.json();
+if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return out({error:'Unsupported content type'},415);
+const reader=request.body?.getReader();if(!reader)return out({error:'Missing body'},400);
+let size=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>200000){await reader.cancel();return out({error:'Request too large'},413);}chunks.push(value);}
+const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+let p;try{p=JSON.parse(new TextDecoder().decode(bytes));}catch{return out({error:'Invalid JSON'},400);}
+if(!p||typeof p!=='object'||Array.isArray(p))return out({error:'Invalid body'},400);
 const enc=new TextEncoder();const key=await crypto.subtle.importKey('raw',enc.encode(env.ADMIN_PASSWORD),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
 const candidate=await crypto.subtle.importKey('raw',enc.encode(String(p.password||' ')),{name:'HMAC',hash:'SHA-256'},false,['sign']);
 const msg=enc.encode('gamer-x-admin');const sig=await crypto.subtle.sign('HMAC',candidate,msg);

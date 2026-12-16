@@ -1,1 +1,12 @@
-{"action":"edit_price_by_name","name":"Dead Island 2 ultimate edition","expected_price_cents":20000,"price_cents":9000}
+{
+  "action": "add",
+  "product": {
+    "name": "HBO Max Plan Premium conexión un perfil un dispositivo",
+    "category": "Suscripciones",
+    "platform": "Multiplataforma",
+    "price_cents": 5000,
+    "image_url": "",
+    "available": true,
+    "featured": false
+  }
+}

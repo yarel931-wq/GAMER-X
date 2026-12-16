@@ -1,5 +1,5 @@
 {
-  "action": "add",
+  "action": "upsert_by_name",
   "product": {
     "name": "Fortnite Paquete de Sol y Escamas",
     "description": "Código región Sudáfrica",
@@ -8,6 +8,6 @@
     "price_cents": 13000,
     "available": true,
     "featured": false,
-    "image_url": "https://image.api.playstation.com/vulcan/ap/rnd/202408/0221/0cda9933312a4c8c1baf3daf5158c5dd9d6811cbb12f5c6b.png"
+    "image_url": "https://gamer-x.pages.dev/file_00000000902081f58b6e1df21a6cd623.png"
   }
 }

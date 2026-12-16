@@ -205,13 +205,11 @@ function render() {
 
     const img = document.createElement("img");
     img.alt = p ? p.name : "Producto";
-    img.src = p
-      ? "/producto/" + encodeURIComponent(id) + "/imagen"
-      : "/social-banner-v2.jpg";
+    img.src = p && p.image_url ? p.image_url : "/producto/" + encodeURIComponent(id) + "/imagen";
 
     img.onerror = () => {
       img.onerror = null;
-      img.src = "/social-banner-v2.jpg";
+      img.removeAttribute("src");
     };
 
     const info = document.createElement("div");

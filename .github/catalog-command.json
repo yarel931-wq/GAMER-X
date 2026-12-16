@@ -6,7 +6,7 @@
     "description": "Código región Argentina",
     "category": "Videojuegos",
     "platform": "Xbox",
-    "price_cents": null,
+    "price_cents": 12000,
     "available": true,
     "featured": false
   }

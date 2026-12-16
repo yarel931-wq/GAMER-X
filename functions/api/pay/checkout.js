@@ -565,9 +565,24 @@ export async function onRequestPost({ request, env }) {
     // Bloqueo de seguridad hasta completar
     // las pruebas y controles de producción.
     if (env.PUBLIC_CHECKOUT_ENABLED !== "true") {
-      return out({
-        error: "Checkout en preparación"
-      }, 503);
+      const secret = env.CHECKOUT_TEST_KEY;
+      const supplied = request.headers.get("X-Checkout-Test-Key") || "";
+      if (typeof secret !== "string" || secret.length < 32 ||
+          supplied.length > 256 || !supplied ||
+          !crypto.subtle.timingSafeEqual(
+            enc.encode(await hash(secret)), enc.encode(await hash(supplied))
+          )) {
+        return out({ error: "Checkout en preparación" }, 503);
+      }
+      if (p.action === "create") {
+        if (!Array.isArray(p.items) || p.items.length !== 1) {
+          return out({ error: "Prueba limitada a una unidad" }, 400);
+        }
+        const test = await env.DB.prepare(
+          "SELECT id FROM products WHERE id = ? AND name = 'Prueba' AND price_cents = 100 AND available = 1"
+        ).bind(Number(p.items[0])).first();
+        if (!test) return out({ error: "Producto de prueba inválido" }, 400);
+      }
     }
 
     if (p.action === "create") {

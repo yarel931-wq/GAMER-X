@@ -238,7 +238,7 @@ async function createOrder(env, p) {
       INSERT INTO gx_checkouts
       (id, token_hash, reference, total_cents,
        status, expires_at)
-      SELECT ?, ?, ?, ?, 'pending', ? WHERE (SELECT COUNT(*) FROM gx_checkouts WHERE status='pending' AND validation_id IS NULL AND expires_at > unixepoch()) < ?
+      SELECT ?, ?, ?, ?, 'pending', ? WHERE (SELECT COUNT(*) FROM gx_checkouts WHERE status='pending' AND validation_id IS NULL AND expires_at > unixepoch() AND total_cents > 0) < ?
     `).bind(
       orderId, tokenHash, reference, total, expires, remaining
     )
@@ -309,7 +309,11 @@ async function createOrder(env, p) {
     `).bind(orderId)
   );
 
-  await db.batch(statements);
+  try {
+    await db.batch(statements);
+  } catch (error) {
+    return out({error:"No se pudo reservar el pedido. No realices transferencias."},409);
+  }
 
   const saved = await db.prepare(`
     SELECT total_cents FROM gx_checkouts WHERE id = ?

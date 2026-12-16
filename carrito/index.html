@@ -1,1 +1,317 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi carrito | GAMER X</title><style>body{background:#101012;color:white;font:16px system-ui;max-width:700px;margin:auto;padding:20px}a{color:white}header img{width:130px}article{background:#202024;padding:16px;margin:12px 0;border-radius:12px}button{font:inherit;padding:10px;border:1px solid #555;border-radius:20px;background:#29292d;color:white}strong{color:#ff4055}button:disabled{opacity:.5}*{box-sizing:border-box}body{padding:18px;background:#101012;font-family:system-ui,sans-serif}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #303035;padding-bottom:12px}header img{width:110px;height:68px;object-fit:contain}h1{font-size:27px;letter-spacing:-.7px;margin:24px 0 16px}article{display:grid;grid-template-columns:64px minmax(0,1fr) 36px;gap:12px;align-items:center;padding:12px;margin:8px 0;background:#1d1d21;border:1px solid #2c2c31}article img{width:64px;height:84px;object-fit:cover;border-radius:7px;background:#303035}article a{text-decoration:none;font-weight:700;font-size:15px;line-height:1.35}article p{color:#ff5366;font-weight:800;margin:7px 0 0;font-size:15px}article button{padding:8px;border:0;background:transparent;color:#aaa;display:grid;place-items:center}#summary{margin-top:22px;padding:18px;background:#1d1d21;border-radius:14px;border:1px solid #333}#total{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 16px;font-weight:700}#total strong{font-size:23px;color:#ff5366}.checkout{width:100%;border-radius:10px;background:#b71930;border:0;font-weight:800;padding:14px}.continue{display:block;text-align:center;padding:13px;margin-top:10px;border:1px solid #444;border-radius:10px;text-decoration:none;font-weight:650;font-size:14px}.note{font-size:12px;color:#aaa;text-align:center;margin:12px 0 0}</style><header><a href="/"><img src="/file_00000000159881f59969b23d18020dc9.png" alt="GAMER X"></a><a href="/" style="font-size:13px;text-decoration:none;color:#ccc">← Catálogo</a></header><h1>Mi carrito</h1><div id="items">Cargando…</div><section id="summary"><div id="total"></div><button class="checkout" disabled>Pagar por transferencia</button><p class="note">Pago automático próximamente</p><a class="continue" href="/#catalogo">Seguir comprando</a></section><script>let cart=[];try{cart=JSON.parse(localStorage.getItem("gxCart")||"[]");if(!Array.isArray(cart))cart=[]}catch{}let rows=[];function render(){const el=document.getElementById("items");el.replaceChildren();let total=0;cart.forEach((id,i)=>{const p=rows.find(x=>String(x.id)===String(id));const a=document.createElement("article"),name=document.createElement("a");name.href="/producto/"+encodeURIComponent(id);name.textContent=p?p.name:"Producto no disponible";const img=document.createElement("img");img.alt="";img.loading="lazy";img.src=p&&/^Dead Island 2\b/i.test(p.name)?"/file_000000001e4c81f5ad7a2ed46e2693ca.png":p&&(/^https:\/\//i.test(p.image_url||"")||/^data:image\/jpeg;base64,/.test(p.image_url||""))?p.image_url:"/social-banner-v2.jpg";img.onerror=()=>{img.onerror=null;img.src="/social-banner-v2.jpg"};const info=document.createElement("div");info.append(name);a.append(img,info);const price=document.createElement("p");price.textContent=p&&p.available&&p.price_cents!=null?"$"+(p.price_cents/100).toFixed(2)+" MXN":"No disponible";if(p&&p.available&&p.price_cents!=null)total+=p.price_cents;info.append(price);const b=document.createElement("button");b.setAttribute("aria-label","Eliminar "+(p?p.name:"producto"));b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';b.onclick=()=>{cart.splice(i,1);localStorage.setItem("gxCart",JSON.stringify(cart));render()};a.append(b);el.append(a)});if(!cart.length)el.textContent="Tu carrito está vacío.";const t=document.getElementById("total");t.replaceChildren(document.createTextNode("Total a pagar"));const amount=document.createElement("strong");amount.textContent="$"+(total/100).toFixed(2)+" MXN";t.append(amount)}fetch("/api/products",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(r=>{rows=r;render()}).catch(()=>{document.getElementById("items").textContent="No se pudo consultar el catálogo. Intenta más tarde."});</script></html>
+
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi carrito | GAMER X</title>
+<style>
+*{box-sizing:border-box}
+body{
+  background:#101012;
+  color:white;
+  font:16px system-ui,sans-serif;
+  max-width:700px;
+  margin:auto;
+  padding:18px
+}
+a{color:white}
+header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid #303035;
+  padding-bottom:12px
+}
+header img{
+  width:110px;
+  height:68px;
+  object-fit:contain
+}
+h1{font-size:27px;margin:24px 0 16px}
+article{
+  display:grid;
+  grid-template-columns:64px minmax(0,1fr) 36px;
+  gap:12px;
+  align-items:center;
+  padding:12px;
+  margin:8px 0;
+  background:#1d1d21;
+  border:1px solid #2c2c31;
+  border-radius:12px
+}
+article img{
+  width:64px;
+  height:84px;
+  object-fit:cover;
+  border-radius:7px
+}
+article a{
+  text-decoration:none;
+  font-weight:700;
+  font-size:15px
+}
+article p{
+  color:#ff5366;
+  font-weight:800;
+  margin:7px 0 0
+}
+button{
+  font:inherit;
+  color:white;
+  cursor:pointer
+}
+article button{
+  padding:8px;
+  border:0;
+  background:transparent;
+  color:#aaa
+}
+#summary{
+  margin-top:22px;
+  padding:18px;
+  background:#1d1d21;
+  border-radius:14px;
+  border:1px solid #333
+}
+#total{
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:16px;
+  font-weight:700
+}
+#total strong{
+  font-size:23px;
+  color:#ff5366
+}
+.checkout{
+  width:100%;
+  border-radius:10px;
+  background:#b71930;
+  border:0;
+  font-weight:800;
+  padding:14px
+}
+button:disabled{opacity:.5}
+.continue{
+  display:block;
+  text-align:center;
+  padding:13px;
+  margin-top:10px;
+  border:1px solid #444;
+  border-radius:10px;
+  text-decoration:none
+}
+.note{
+  font-size:14px;
+  color:#bbb;
+  text-align:center
+}
+</style>
+</head>
+<body>
+
+<header>
+<a href="/">
+<img src="/file_00000000159881f59969b23d18020dc9.png"
+alt="GAMER X">
+</a>
+<a href="/">← Catálogo</a>
+</header>
+
+<h1>Mi carrito</h1>
+
+<div id="items">Cargando...</div>
+
+<section id="summary">
+<div id="total"></div>
+
+<button class="checkout" id="payTransfer" disabled>
+Pagar por transferencia
+</button>
+
+<p class="note" id="paymentMessage"></p>
+
+<a class="continue" href="/#catalogo">
+Seguir comprando
+</a>
+</section>
+
+<script>
+let cart = [];
+let rows = [];
+let loaded = false;
+let busy = false;
+
+const payButton =
+  document.getElementById("payTransfer");
+
+const message =
+  document.getElementById("paymentMessage");
+
+try {
+  cart = JSON.parse(
+    localStorage.getItem("gxCart") || "[]"
+  );
+  if (!Array.isArray(cart)) cart = [];
+} catch {
+  cart = [];
+}
+
+function money(cents) {
+  return "$" + (cents / 100).toFixed(2) + " MXN";
+}
+
+function render() {
+  const el = document.getElementById("items");
+  el.replaceChildren();
+
+  let total = 0;
+  let valid = cart.length > 0;
+
+  cart.forEach((id, i) => {
+    const p = rows.find(
+      x => String(x.id) === String(id)
+    );
+
+    const available = p &&
+      p.available &&
+      Number.isSafeInteger(p.price_cents) &&
+      p.price_cents > 0;
+
+    const article = document.createElement("article");
+
+    const img = document.createElement("img");
+    img.alt = p ? p.name : "Producto";
+    img.src = p
+      ? "/producto/" + encodeURIComponent(id) + "/imagen"
+      : "/social-banner-v2.jpg";
+
+    img.onerror = () => {
+      img.onerror = null;
+      img.src = "/social-banner-v2.jpg";
+    };
+
+    const info = document.createElement("div");
+
+    const name = document.createElement("a");
+    name.href = "/producto/" + encodeURIComponent(id);
+    name.textContent = p
+      ? p.name
+      : "Producto no disponible";
+
+    const price = document.createElement("p");
+    price.textContent = available
+      ? money(p.price_cents)
+      : "No disponible";
+
+    if (available) {
+      total += p.price_cents;
+    } else {
+      valid = false;
+    }
+
+    info.append(name, price);
+
+    const remove = document.createElement("button");
+    remove.setAttribute("aria-label", "Eliminar producto");
+
+    remove.innerHTML =
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
+
+    remove.onclick = () => {
+      if (busy) return;
+      cart.splice(i, 1);
+      localStorage.setItem(
+        "gxCart", JSON.stringify(cart)
+      );
+      render();
+    };
+
+    article.append(img, info, remove);
+    el.append(article);
+  });
+
+  if (!cart.length) {
+    el.textContent = "Tu carrito está vacío.";
+  }
+
+  const totalBox = document.getElementById("total");
+  const amount = document.createElement("strong");
+  amount.textContent = money(total);
+
+  totalBox.replaceChildren(
+    document.createTextNode("Total a pagar"),
+    amount
+  );
+
+  payButton.disabled = !loaded || !valid || busy;
+}
+
+payButton.onclick = async () => {
+  if (!cart.length || busy) return;
+
+  busy = true;
+  render();
+
+  message.textContent = "Comprobando inventario...";
+
+  try {
+    const response = await fetch("/api/pay/checkout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        action: "create",
+        items: cart
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || "Pago no disponible"
+      );
+    }
+
+    if (data.status !== "reserved") {
+      throw new Error(
+        "No se pudo reservar el pedido"
+      );
+    }
+
+    sessionStorage.setItem(
+      "gxCheckout",
+      JSON.stringify(data)
+    );
+
+    message.textContent =
+      "Pedido reservado. Pantalla de pago en preparación.";
+
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    busy = false;
+    render();
+  }
+};
+
+fetch("/api/products", { cache: "no-store" })
+  .then(response => {
+    if (!response.ok) throw new Error();
+    return response.json();
+  })
+  .then(products => {
+    rows = products;
+    loaded = true;
+    render();
+  })
+  .catch(() => {
+    document.getElementById("items").textContent =
+      "No se pudo consultar el catálogo.";
+  });
+</script>
+</body>
+</html>

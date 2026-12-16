@@ -261,7 +261,27 @@ async function createOrder(env, p) {
     `).bind(orderId, p.items.length, orderId)
   );
 
+  statements.push(
+    db.prepare(`
+      DELETE FROM gx_code_reservations
+      WHERE delivered_at IS NULL
+        AND item_id IN (
+          SELECT i.id FROM gx_checkout_items i
+          JOIN gx_checkouts o ON o.id = i.checkout_id
+          WHERE o.id = ? AND o.total_cents = 0
+        )
+    `).bind(orderId)
+  );
+
   await db.batch(statements);
+
+  const saved = await db.prepare(`
+    SELECT total_cents FROM gx_checkouts WHERE id = ?
+  `).bind(orderId).first();
+
+  if (!saved || saved.total_cents !== total) {
+    return out({ error: "Inventario insuficiente. No transfieras." }, 409);
+  }
 
   return out({
     status: "reserved",

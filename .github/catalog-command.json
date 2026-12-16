@@ -1,12 +1,7 @@
 {
-  "action": "upsert_by_name",
+  "action": "edit_by_name",
+  "name": "Fortnite Paquete de Surfeo Shaka",
   "product": {
-    "name": "Fortnite Paquete de Surfeo Shaka",
-    "description": "Código región Sudáfrica",
-    "category": "Videojuegos",
-    "platform": "Xbox",
-    "price_cents": 12000,
-    "available": true,
-    "featured": false
+    "image_url": "https://gamer-x.pages.dev/1797385053479.jpg"
   }
 }

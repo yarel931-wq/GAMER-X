@@ -8,7 +8,12 @@ export async function onRequestPost({request,env}) {
  const key=await crypto.subtle.importKey('raw',enc.encode(token),{name:'HMAC',hash:'SHA-256'},false,['verify']);
  const candidate=await crypto.subtle.importKey('raw',enc.encode(auth.startsWith('Bearer ')?auth.slice(7)||' ':' '),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  if(!await crypto.subtle.verify('HMAC',key,await crypto.subtle.sign('HMAC',candidate,msg),msg))return out({error:'Unauthorized'},401);
- const p=await request.json();
+ if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return out({error:'Unsupported content type'},415);
+const reader=request.body?.getReader();if(!reader)return out({error:'Missing body'},400);
+let size=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>200000){await reader.cancel();return out({error:'Request too large'},413);}chunks.push(value);}
+const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+let p;try{p=JSON.parse(new TextDecoder().decode(bytes));}catch{return out({error:'Invalid JSON'},400);}
+if(!p||typeof p!=='object'||Array.isArray(p))return out({error:'Invalid body'},400);
  if(p.action==='test')return out({ok:true});
  if(!['add','edit'].includes(p.action))return out({error:'Unsupported action'},400);
  const fields={name:v=>typeof v==='string'&&v.trim().length>0&&v.length<=200,description:v=>typeof v==='string'&&v.length<=4000,category:v=>['Videojuegos','Monedas virtuales','Suscripciones','Tarjetas de regalo'].includes(v),platform:v=>['Xbox','PlayStation','Nintendo','PC','Multiplataforma'].includes(v),price_cents:v=>v===null||Number.isSafeInteger(v)&&v>=0,image_url:v=>typeof v==='string'&&(v===''||v.length<=2000&&/^https:\/\//i.test(v)||v.length<=160000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v)),available:v=>typeof v==='boolean',featured:v=>typeof v==='boolean'};

@@ -458,6 +458,19 @@ async function validatePayment(env, order, p) {
     }, 409);
   }
 
+  // CEP processingTime is Mexico City local time (UTC-06 for current orders).
+  // Fail closed when the bank cannot establish the payment time.
+  const time = String(b.processingTime || "");
+  const date = String(b.operationDate || "");
+  const paidAt = /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(time)
+    ? Date.parse(date + "T" + time + "-06:00") / 1000 : NaN;
+  if (!Number.isFinite(paidAt) || paidAt < Number(order.created_at) ||
+      paidAt > Number(order.expires_at) || paidAt > Date.now()/1000 ||
+      a.normalized_data?.duplicate_of) {
+    return out({status:"review",error:"Hora del CEP o pago previo requiere revisión"},409);
+  }
+
   const identity = String(b.trackingKey)
     .trim().toUpperCase();
 

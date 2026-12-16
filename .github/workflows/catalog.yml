@@ -32,6 +32,17 @@ jobs:
               matches=[p for p in products() if p['name']==command['name']]
               if len(matches)!=1: raise SystemExit('Product missing or ambiguous; no changes')
               command={'action':'edit','id':matches[0]['id'],'product':command['product']}
+          if command.get('official_xbox_id'):
+              pid=command.pop('official_xbox_id')
+              with urllib.request.urlopen('https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds='+pid+'&market=MX&languages=es-MX,en-US',timeout=25) as response:
+                  catalog=json.load(response)
+              images=[im for p in catalog['Products'] if p['ProductId']==pid for loc in p['LocalizedProperties'] for im in loc['Images'] if im.get('ImagePurpose') in ('Poster','BoxArt')]
+              if not images: raise SystemExit('Official cover unavailable')
+              im=min(images,key=lambda i:abs(i.get('Width',1)/max(i.get('Height',1),1)-.67))
+              url=im['Uri']
+              if url.startswith('//'): url='https:'+url
+              if not url.startswith('https://'): raise SystemExit('Invalid cover URL')
+              command['product']['image_url']=url
           target=None
           if command.get('action')=='edit_price_by_name':
               matches=[p for p in products() if p['name'].strip().casefold()==command['name'].strip().casefold()]

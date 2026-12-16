@@ -1,0 +1,575 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Pago por transferencia | GAMER X</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  background:#101012;
+  color:#fff;
+  font:16px system-ui,sans-serif;
+  max-width:700px;
+  margin:auto;
+  padding:18px
+}
+header{text-align:center;padding:12px}
+header img{
+  width:190px;
+  height:110px;
+  object-fit:contain
+}
+h1{text-align:center;font-size:26px}
+h2{font-size:20px}
+section,article{
+  background:#202024;
+  border:1px solid #38383e;
+  border-radius:14px;
+  padding:18px;
+  margin:14px 0
+}
+article{border-top:3px solid #b71930}
+p{line-height:1.5}
+button,select{
+  width:100%;
+  padding:14px;
+  margin:8px 0;
+  font:inherit;
+  border:1px solid #555;
+  border-radius:10px;
+  color:white;
+  background:#29292e
+}
+button{font-weight:700;cursor:pointer}
+button.primary{
+  background:#b71930;
+  border:0
+}
+button:disabled{opacity:.5}
+.price{
+  color:#ff5366;
+  font-size:25px;
+  font-weight:800
+}
+.value{
+  overflow-wrap:anywhere;
+  font-size:21px;
+  font-weight:700
+}
+.label{color:#bbb;font-size:14px}
+.success{color:#43d58a}
+.warning{color:#ffcc70}
+.product{
+  display:flex;
+  align-items:flex-start;
+  gap:15px
+}
+.product img{
+  width:100px;
+  height:135px;
+  object-fit:contain;
+  border-radius:8px
+}
+.product-info{flex:1;min-width:0}
+.code{
+  display:block;
+  background:#101012;
+  padding:14px;
+  border-radius:8px;
+  overflow-wrap:anywhere;
+  font:17px monospace
+}
+a{color:white}
+[hidden]{display:none!important}
+
+@media print{
+  *{
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact
+  }
+  button,select,.no-print{display:none!important}
+  article{break-inside:avoid}
+  body{max-width:none}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<img src="/file_00000000159881f59969b23d18020dc9.png"
+alt="GAMER X">
+</header>
+
+<main id="main">
+
+<h1>Pago por transferencia</h1>
+
+<section id="empty" hidden>
+<p>No hay un pedido disponible.</p>
+<a href="/carrito/">Regresar al carrito</a>
+</section>
+
+<div id="payment" hidden>
+
+<section>
+<h2>Datos de tu transferencia SPEI</h2>
+
+<p class="label">Banco beneficiario</p>
+<p class="value" id="recipientBank"></p>
+
+<p class="label">Beneficiario</p>
+<p class="value" id="beneficiary"></p>
+
+<p class="label">CLABE interbancaria</p>
+<p class="value" id="clabe"></p>
+
+<button id="copyClabe">Copiar CLABE</button>
+
+<p class="label">Importe exacto</p>
+<p class="price" id="amount"></p>
+
+<button id="copyAmount">Copiar importe</button>
+
+<p class="label">Referencia numérica</p>
+<p class="value" id="reference"></p>
+
+<button id="copyReference">
+Copiar referencia
+</button>
+
+<p class="warning" id="expiration"></p>
+
+<p>
+Realiza la transferencia desde tu aplicación bancaria
+utilizando el importe y la referencia exactos.
+</p>
+</section>
+
+<section>
+<h2>Confirmar transferencia</h2>
+
+<label for="bank">
+Selecciona el banco desde el que transferiste:
+</label>
+
+<select id="bank">
+<option value="">Cargando bancos...</option>
+</select>
+
+<button class="primary" id="validate" disabled>
+Ya transferí
+</button>
+
+<button id="checkStatus">
+Consultar estado del pago
+</button>
+
+<p id="message" role="status"></p>
+
+<p class="warning">
+No realices otra transferencia mientras
+tu pago esté en validación.
+</p>
+</section>
+
+</div>
+
+<div id="receipt" hidden></div>
+
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let order = null;
+let busy = false;
+let timer = null;
+let finished = false;
+let expirationTimer = null;
+
+const money = cents =>
+  "$" + (cents / 100).toFixed(2) + " MXN";
+
+try {
+  order = JSON.parse(
+    sessionStorage.getItem("gxCheckout") || "null"
+  );
+} catch {
+  order = null;
+}
+
+function add(parent, tag, value, cls) {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  if (cls) node.className = cls;
+  parent.append(node);
+  return node;
+}
+
+function button(parent, label, action) {
+  const b = add(parent, "button", label);
+  b.onclick = action;
+  return b;
+}
+
+async function copy(value, b) {
+  try {
+    await navigator.clipboard.writeText(String(value));
+    const original = b.textContent;
+    b.textContent = "Copiado";
+    setTimeout(() => {
+      b.textContent = original;
+    }, 1500);
+  } catch {
+    alert("Selecciona el texto y cópialo manualmente.");
+  }
+}
+
+function updateExpiration() {
+  if (!order || finished) return;
+
+  const remaining = Math.max(
+    0,
+    order.expires_at - Math.floor(Date.now() / 1000)
+  );
+
+  if (!remaining) {
+    $("expiration").textContent =
+      "Reserva vencida. No realices otra transferencia.";
+    $("validate").disabled = true;
+    return;
+  }
+
+  const minutes = Math.floor(remaining / 60);
+  const seconds = String(remaining % 60).padStart(2, "0");
+
+  $("expiration").textContent =
+    "Tiempo de reserva: " + minutes + ":" + seconds;
+}
+
+async function loadBanks() {
+  try {
+    const response = await fetch("/api/pay/banks", {
+      cache: "no-store"
+    });
+
+    if (!response.ok) throw new Error();
+
+    const data = await response.json();
+
+    const banks = Array.isArray(data)
+      ? data
+      : data.banks || data.data || [];
+
+    const select = $("bank");
+    select.replaceChildren();
+
+    const first = document.createElement("option");
+    first.value = "";
+    first.textContent = "Selecciona tu banco";
+    select.append(first);
+
+    for (const bank of banks) {
+      if (!bank.name || !bank.code) continue;
+
+      const option = document.createElement("option");
+      option.value = String(bank.code);
+      option.textContent = bank.name;
+      select.append(option);
+    }
+
+    select.onchange = () => {
+      $("validate").disabled =
+        busy ||
+        !select.value ||
+        order.expires_at <= Date.now() / 1000;
+    };
+
+  } catch {
+    $("message").textContent =
+      "No se pudo cargar el catálogo de bancos.";
+  }
+}
+
+function stopPolling() {
+  if (timer) clearTimeout(timer);
+  timer = null;
+}
+
+function poll() {
+  stopPolling();
+
+  if (!finished) {
+    timer = setTimeout(() => {
+      checkPayment("status");
+    }, 8000);
+  }
+}
+
+async function checkPayment(action) {
+  if (busy || finished || !order) return;
+
+  if (action === "validate" && !$("bank").value) {
+    $("message").textContent =
+      "Selecciona el banco desde el que transferiste.";
+    return;
+  }
+
+  busy = true;
+
+  $("validate").disabled = true;
+  $("checkStatus").disabled = true;
+
+  $("message").textContent =
+    "Consultando el estado de tu transferencia...";
+
+  try {
+    const response = await fetch("/api/pay/checkout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        action,
+        order_id: order.order_id,
+        token: order.token,
+        bank: $("bank").value
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.status === "delivered" && response.ok) {
+      renderReceipt(data);
+      return;
+    }
+
+    if (data.status === "review") {
+      stopPolling();
+
+      $("message").textContent =
+        data.error ||
+        "Tu pago requiere revisión. No vuelvas a pagar.";
+
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || "No se pudo consultar el pago."
+      );
+    }
+
+    if (["pending","processing","queued"].includes(
+      data.status
+    )) {
+      $("message").textContent =
+        "Validación pendiente. Conserva esta pantalla.";
+
+      poll();
+      return;
+    }
+
+    $("message").textContent =
+      "Estado del pago: " + data.status +
+      ". No realices otra transferencia.";
+
+  } catch (error) {
+    $("message").textContent = error.message;
+  } finally {
+    busy = false;
+
+    $("validate").disabled =
+      finished ||
+      !$("bank").value ||
+      order.expires_at <= Date.now() / 1000;
+
+    $("checkStatus").disabled = finished;
+  }
+}
+
+function renderReceipt(data) {
+  finished = true;
+
+  stopPolling();
+  clearInterval(expirationTimer);
+
+  $("payment").hidden = true;
+
+  const receipt = $("receipt");
+  receipt.hidden = false;
+  receipt.replaceChildren();
+
+  add(receipt, "h1", "¡Pago confirmado!", "success");
+  add(receipt, "h2", "Comprobante de compra");
+
+  add(receipt, "p", "Pedido: " + data.order_id);
+  add(receipt, "p", "Referencia: " + data.reference);
+
+  for (const item of data.products) {
+    const article = add(receipt, "article", "");
+
+    const product = add(article, "div", "", "product");
+
+    const img = document.createElement("img");
+    img.src = "/producto/" +
+      encodeURIComponent(item.product_id) + "/imagen";
+
+    img.alt = item.name;
+    product.append(img);
+
+    const info = add(
+      product, "div", "", "product-info"
+    );
+
+    add(info, "h2", item.name);
+    add(info, "p", item.region || "");
+    add(info, "p", "Cantidad: " + item.quantity);
+
+    add(
+      info, "p",
+      "Precio unitario: " + money(item.price_cents)
+    );
+
+    add(
+      info, "p",
+      "Subtotal: " + money(item.subtotal_cents),
+      "price"
+    );
+
+    item.codes.forEach((code, index) => {
+      add(
+        article, "p",
+        "Código de activación " + (index + 1)
+      );
+
+      add(article, "code", code, "code");
+
+      const b = button(
+        article,
+        "Copiar código",
+        () => copy(code, b)
+      );
+    });
+  }
+
+  const total = add(receipt, "section", "");
+
+  add(total, "h2", "Total pagado");
+
+  add(
+    total, "p",
+    money(data.total_cents),
+    "price"
+  );
+
+  add(
+    receipt, "p",
+    "IMPORTANTE: Guarda tus códigos y tu comprobante " +
+    "antes de salir de esta página.",
+    "warning"
+  );
+
+  const download = button(
+    receipt,
+    "Guardar comprobante con imágenes (PDF)",
+    async () => {
+      const images = [...receipt.querySelectorAll("img")];
+
+      try {
+        await Promise.all(images.map(img => img.decode()));
+        window.print();
+      } catch {
+        alert(
+          "Una portada no pudo cargarse. " +
+          "Intenta nuevamente antes de guardar."
+        );
+      }
+    }
+  );
+
+  download.className = "primary";
+
+  try {
+    const current = JSON.parse(
+      localStorage.getItem("gxCart") || "[]"
+    );
+
+    for (const item of data.products) {
+      for (let n = 0; n < item.quantity; n++) {
+        const index = current.findIndex(
+          id => String(id) === String(item.product_id)
+        );
+
+        if (index !== -1) current.splice(index, 1);
+      }
+    }
+
+    if (!sessionStorage.getItem(
+      "gxDelivered:" + data.order_id
+    )) {
+      localStorage.setItem(
+        "gxCart", JSON.stringify(current)
+      );
+
+      sessionStorage.setItem(
+        "gxDelivered:" + data.order_id, "1"
+      );
+    }
+  } catch {}
+}
+
+if (!order ||
+    !order.order_id ||
+    !order.token ||
+    order.status !== "reserved") {
+
+  $("empty").hidden = false;
+
+} else {
+
+  $("payment").hidden = false;
+
+  $("recipientBank").textContent = order.bank;
+  $("beneficiary").textContent = order.beneficiary;
+  $("clabe").textContent = order.clabe;
+  $("amount").textContent = money(order.total_cents);
+  $("reference").textContent = order.reference;
+
+  $("copyClabe").onclick = () =>
+    copy(order.clabe, $("copyClabe"));
+
+  $("copyAmount").onclick = () =>
+    copy(
+      (order.total_cents / 100).toFixed(2),
+      $("copyAmount")
+    );
+
+  $("copyReference").onclick = () =>
+    copy(order.reference, $("copyReference"));
+
+  $("validate").onclick = () =>
+    checkPayment("validate");
+
+  $("checkStatus").onclick = () =>
+    checkPayment("status");
+
+  updateExpiration();
+
+  expirationTimer = setInterval(
+    updateExpiration, 1000
+  );
+
+  loadBanks();
+  checkPayment("status");
+}
+</script>
+
+</body>
+</html>

@@ -28,6 +28,22 @@ jobs:
           def products():
               req=urllib.request.Request('https://gamer-x.pages.dev/api/products',headers={'User-Agent':'GamerX-Catalog/1.0','Accept':'application/json'})
               with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as r: return json.load(r)
+          if command.get('action')=='edit_batch':
+              rows=products()
+              edits=[]
+              for item in command['edits']:
+                  matches=[p for p in rows if p['name'].strip().casefold()==item['name'].strip().casefold()]
+                  if len(matches)!=1: raise SystemExit('Product missing or ambiguous: '+item['name'])
+                  edits.append({'action':'edit','id':matches[0]['id'],'product':item['product']})
+              for edit in edits:
+                  req=urllib.request.Request('https://gamer-x.pages.dev/api/catalog-automation',data=json.dumps(edit).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','User-Agent':'GamerX-Catalog/1.0','Accept':'application/json'},method='POST')
+                  with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as response:
+                      if not json.load(response).get('ok'): raise SystemExit('Edit failed')
+              rows=products()
+              for edit in edits:
+                  if not any(p['id']==edit['id'] and all(p.get(k)==v for k,v in edit['product'].items()) for p in rows): raise SystemExit('Verification failed')
+              print('Both edits verified')
+              raise SystemExit(0)
           if command.get('action')=='edit_by_name':
               matches=[p for p in products() if p['name']==command['name']]
               if len(matches)!=1: raise SystemExit('Product missing or ambiguous; no changes')

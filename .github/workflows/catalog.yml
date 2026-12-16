@@ -44,6 +44,10 @@ jobs:
                   if not any(p['id']==edit['id'] and all(p.get(k)==v for k,v in edit['product'].items()) for p in rows): raise SystemExit('Verification failed')
               print('Both edits verified')
               raise SystemExit(0)
+          if command.get('action')=='upsert_by_name':
+              matches=[p for p in products() if p['name']==command['product']['name'] and p['platform']==command['product']['platform']]
+              if len(matches)>1: raise SystemExit('Ambiguous product')
+              command={'action':'edit','id':matches[0]['id'],'product':command['product']} if matches else {'action':'add','product':command['product']}
           if command.get('action')=='edit_by_name':
               matches=[p for p in products() if p['name']==command['name']]
               if len(matches)!=1: raise SystemExit('Product missing or ambiguous; no changes')

@@ -124,6 +124,22 @@ async function receipt(env, order) {
   });
 }
 
+async function quotaAvailable(env) {
+  try {
+    const r = await fetch("https://api.veriko.mx/v1/usage/summary", {
+      headers: {Authorization:"Bearer "+env.VERIKO_API_KEY, Accept:"application/json"},
+      redirect:"manual"
+    });
+    if (!r.ok) return null;
+    const body = await r.json();
+    const q = body.data?.attributes ?? body.data ?? body;
+    if (!Number.isSafeInteger(q.remaining) || q.remaining < 0 ||
+        !Number.isSafeInteger(q.limit) || !Number.isSafeInteger(q.used) ||
+        q.remaining !== Math.max(0,q.limit-q.used)) return null;
+    return q.remaining;
+  } catch { return null; }
+}
+
 async function createOrder(env, p) {
   const db = env.DB;
 
@@ -161,6 +177,11 @@ async function createOrder(env, p) {
       id, (quantities.get(id) || 0) + 1
     );
   }
+
+  const remaining = await quotaAvailable(env);
+  if (remaining === null || remaining === 0) return out({
+    error:"Pagos temporalmente no disponibles. No realices transferencias."
+  },503);
 
   const orderId = crypto.randomUUID();
   const token =
@@ -217,9 +238,9 @@ async function createOrder(env, p) {
       INSERT INTO gx_checkouts
       (id, token_hash, reference, total_cents,
        status, expires_at)
-      VALUES (?, ?, ?, ?, 'pending', ?)
+      SELECT ?, ?, ?, ?, 'pending', ? WHERE (SELECT COUNT(*) FROM gx_checkouts WHERE status='pending' AND validation_id IS NULL AND expires_at > unixepoch()) < ?
     `).bind(
-      orderId, tokenHash, reference, total, expires
+      orderId, tokenHash, reference, total, expires, remaining
     )
   ];
 

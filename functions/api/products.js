@@ -3,8 +3,9 @@ const headers={'Content-Type':'application/json','Cache-Control':'no-store'};
 const out=(v,status=200)=>new Response(JSON.stringify(v),{status,headers});
 try {
 if(request.method==='GET') {
+await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
 await env.DB.prepare(`DELETE FROM gx_code_reservations WHERE expires_at <= unixepoch() AND delivered_at IS NULL AND item_id IN (SELECT i.id FROM gx_checkout_items i JOIN gx_checkouts o ON o.id=i.checkout_id WHERE o.status='pending' AND o.expires_at<=unixepoch() AND o.validation_id IS NULL)`).run();
-const r=await env.DB.prepare('SELECT p.*, COALESCE(s.available_codes,0) AS available_codes FROM products p LEFT JOIN gx_public_stock s ON s.product_id=p.id ORDER BY p.featured DESC,p.id DESC').all();
+const r=await env.DB.prepare('SELECT p.*, COALESCE(s.available_codes,0) AS available_codes FROM products p LEFT JOIN gx_public_stock s ON s.product_id=p.id WHERE NOT EXISTS (SELECT 1 FROM gx_archived_products a WHERE a.product_id=p.id) ORDER BY p.featured DESC,p.id DESC').all();
 if(env.PUBLIC_CHECKOUT_ENABLED==="true"){
 let open=false;
 try{const response=await fetch("https://api.veriko.mx/v1/usage/summary",{headers:{Authorization:"Bearer "+env.VERIKO_API_KEY,Accept:"application/json"},redirect:"manual"});if(response.ok){const body=await response.json();const q=body.data?.attributes??body.data??body;open=Number.isSafeInteger(q.remaining)&&Number.isSafeInteger(q.limit)&&Number.isSafeInteger(q.used)&&q.remaining>0&&q.remaining===Math.max(0,q.limit-q.used);}}catch{}
@@ -26,12 +27,12 @@ const candidate=await crypto.subtle.importKey('raw',enc.encode(String(p.password
 const msg=enc.encode('gamer-x-admin');const sig=await crypto.subtle.sign('HMAC',candidate,msg);
 if(!await crypto.subtle.verify('HMAC',key,sig,msg))return out({error:'Contraseña incorrecta'},401);
 if(p.action==='login')return out({ok:true});
-if(p.action==='delete'){await env.DB.prepare('DELETE FROM products WHERE id=?').bind(Number(p.id)).run();return out({ok:true});}
+if(p.action==='delete'){const id=Number(p.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'Producto inválido'},400);await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();const existing=await env.DB.prepare('SELECT id FROM products WHERE id=?').bind(id).first();if(!existing)return out({error:'Producto no encontrado'},404);await env.DB.batch([env.DB.prepare('UPDATE products SET available=0,featured=0 WHERE id=?').bind(id),env.DB.prepare('INSERT OR IGNORE INTO gx_archived_products(product_id) VALUES (?)').bind(id)]);return out({ok:true});}
 if(p.action!=='save')return out({error:'Acción inválida'},400);
 const name=String(p.name||'').trim(),price=p.price_cents===null?null:Number(p.price_cents),img=String(p.image_url||'');
 if(!name||name.length>200||price!==null&&(!Number.isSafeInteger(price)||price<0)||img&&!(/^https:\/\//i.test(img)&&img.length<=2000||/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(img)&&img.length<=160000))return out({error:'Datos inválidos'},400);
 const vals=[name,String(p.description||'').slice(0,4000),String(p.category||''),String(p.platform||''),price,img,p.available?1:0,p.featured?1:0];
-if(p.id)await env.DB.prepare('UPDATE products SET name=?,description=?,category=?,platform=?,price_cents=?,image_url=?,available=?,featured=? WHERE id=?').bind(...vals,Number(p.id)).run();
+if(p.id){const id=Number(p.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'Producto inválido'},400);await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();const result=await env.DB.prepare('UPDATE products SET name=?,description=?,category=?,platform=?,price_cents=?,image_url=?,available=?,featured=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=?)').bind(...vals,id,id).run();if(!result.meta?.changes)return out({error:'Producto no encontrado o retirado'},404);}
 else await env.DB.prepare('INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) VALUES(?,?,?,?,?,?,?,?)').bind(...vals).run();
 return out({ok:true});
 }catch(e){return out({error:'No se pudo completar la operación'},500);}

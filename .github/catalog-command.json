@@ -1,7 +1,13 @@
 {
-  "action": "edit_by_name",
-  "name": "Fortnite Paquete de Surfeo Shaka",
+  "action": "upsert_by_name",
   "product": {
-    "image_url": "https://gamer-x.pages.dev/1797385053479.jpg"
+    "name": "Prueba",
+    "description": "Producto de prueba del sistema de entrega digital. Compra temporalmente deshabilitada hasta verificar la integración SPEI.",
+    "category": "Videojuegos",
+    "platform": "Xbox",
+    "price_cents": 100,
+    "image_url": "https://gamer-x.pages.dev/file_00000000159881f59969b23d18020dc9.png",
+    "available": false,
+    "featured": false
   }
 }

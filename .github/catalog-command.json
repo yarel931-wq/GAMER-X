@@ -1,13 +1,17 @@
 {
-  "action": "add",
-  "official_xbox_id": "9N9Z4S1RD397",
-  "product": {
-    "name": "Metro Saga Bundle",
-    "description": "Código digital · Código región Argentina",
-    "category": "Videojuegos",
-    "platform": "Xbox",
-    "price_cents": 12000,
-    "available": true,
-    "featured": false
-  }
+  "action": "edit_batch",
+  "edits": [
+    {
+      "name": "Dead Island 2 Ultimate Edition",
+      "product": {
+        "description": "Código región MX"
+      }
+    },
+    {
+      "name": "HBO Max 1 mes Plan Premium - 1 perfil, 1 dispositivo",
+      "product": {
+        "name": "HBO Max 1 mes Plan Premium - 1 perfil - 1 dispositivo"
+      }
+    }
+  ]
 }

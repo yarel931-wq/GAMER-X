@@ -3,6 +3,7 @@ const headers={'Content-Type':'application/json','Cache-Control':'no-store'};
 const out=(v,status=200)=>new Response(JSON.stringify(v),{status,headers});
 try {
 if(request.method==='GET') {
+await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_product_offers (product_id INTEGER PRIMARY KEY, original_price_cents INTEGER NOT NULL)").run();
 await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_catalog_migrations (id TEXT PRIMARY KEY)").run();
 const migration="essential-mx-1m-20261216";
@@ -13,7 +14,8 @@ env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bin
 ]);}
 
 await env.DB.prepare(`DELETE FROM gx_code_reservations WHERE expires_at <= unixepoch() AND delivered_at IS NULL AND item_id IN (SELECT i.id FROM gx_checkout_items i JOIN gx_checkouts o ON o.id=i.checkout_id WHERE o.status='pending' AND o.expires_at<=unixepoch() AND o.validation_id IS NULL)`).run();
-const r=await env.DB.prepare('SELECT p.*, COALESCE(s.available_codes,0) AS available_codes FROM products p LEFT JOIN gx_public_stock s ON s.product_id=p.id WHERE NOT EXISTS (SELECT 1 FROM gx_archived_products a WHERE a.product_id=p.id) ORDER BY p.featured DESC,p.id DESC').all();
+await env.DB.batch([env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,17000 FROM products WHERE name=? AND price_cents=12000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("Xbox Game Pass Essential – 1 mes","essential-offer-v1"),env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind("essential-offer-v1")]);
+const r=await env.DB.prepare('SELECT p.*, (SELECT original_price_cents FROM gx_product_offers WHERE product_id=p.id) AS original_price_cents, COALESCE(s.available_codes,0) AS available_codes FROM products p LEFT JOIN gx_public_stock s ON s.product_id=p.id WHERE NOT EXISTS (SELECT 1 FROM gx_archived_products a WHERE a.product_id=p.id) ORDER BY p.featured DESC,p.id DESC').all();
 if(env.PUBLIC_CHECKOUT_ENABLED==="true"){
 let open=false;
 try{const response=await fetch("https://api.veriko.mx/v1/usage/summary",{headers:{Authorization:"Bearer "+env.VERIKO_API_KEY,Accept:"application/json"},redirect:"manual"});if(response.ok){const body=await response.json();const q=body.data?.attributes??body.data??body;open=Number.isSafeInteger(q.remaining)&&Number.isSafeInteger(q.limit)&&Number.isSafeInteger(q.used)&&q.remaining>0&&q.remaining===Math.max(0,q.limit-q.used);}}catch{}
@@ -39,9 +41,13 @@ if(p.action==='delete'){const id=Number(p.id);if(!Number.isSafeInteger(id)||id<1
 if(p.action!=='save')return out({error:'Acción inválida'},400);
 const name=String(p.name||'').trim(),price=p.price_cents===null?null:Number(p.price_cents),img=String(p.image_url||'');
 if(!name||name.length>200||price!==null&&(!Number.isSafeInteger(price)||price<0)||img&&!(/^https:\/\//i.test(img)&&img.length<=2000||/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(img)&&img.length<=160000))return out({error:'Datos inválidos'},400);
+const original=p.original_price_cents==null?null:Number(p.original_price_cents);
+if(original!==null&&(!Number.isSafeInteger(original)||price===null||original<=price))return out({error:'El precio normal debe ser mayor al precio de oferta'},400);
+await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_product_offers (product_id INTEGER PRIMARY KEY, original_price_cents INTEGER NOT NULL)").run();
 const vals=[name,String(p.description||'').slice(0,4000),String(p.category||''),String(p.platform||''),price,img,p.available?1:0,p.featured?1:0];
-if(p.id){const id=Number(p.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'Producto inválido'},400);await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();const result=await env.DB.prepare('UPDATE products SET name=?,description=?,category=?,platform=?,price_cents=?,image_url=?,available=?,featured=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=?)').bind(...vals,id,id).run();if(!result.meta?.changes)return out({error:'Producto no encontrado o retirado'},404);}
-else await env.DB.prepare('INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) VALUES(?,?,?,?,?,?,?,?)').bind(...vals).run();
+let savedId; if(p.id){const id=Number(p.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'Producto inválido'},400);await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();const result=await env.DB.prepare('UPDATE products SET name=?,description=?,category=?,platform=?,price_cents=?,image_url=?,available=?,featured=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=?)').bind(...vals,id,id).run();if(!result.meta?.changes)return out({error:'Producto no encontrado o retirado'},404);savedId=id;}
+else {const result=await env.DB.prepare('INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) VALUES(?,?,?,?,?,?,?,?)').bind(...vals).run();savedId=result.meta.last_row_id;}
+if(original===null)await env.DB.prepare("DELETE FROM gx_product_offers WHERE product_id=?").bind(savedId).run();else await env.DB.prepare("INSERT INTO gx_product_offers(product_id,original_price_cents) VALUES (?,?) ON CONFLICT(product_id) DO UPDATE SET original_price_cents=excluded.original_price_cents").bind(savedId,original).run();
 return out({ok:true});
 }catch(e){return out({error:'No se pudo completar la operación'},500);}
 }

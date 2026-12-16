@@ -23,12 +23,12 @@ const headers={Authorization:"Bearer "+env.VERIKO_API_KEY,Accept:"application/js
 let vid=o.validation_id;
 if(!vid){
 if(p.action!=="validate")return out({status:"pending"});
-const bank=String(p.bank||"").trim();if(!/^[\p{L}\d .&-]{2,80}$/u.test(bank))return out({error:"Banco inválido"},400);
-const tracking=String(p.tracking||"").trim();if(tracking&&!/^[A-Za-z0-9-]{6,80}$/.test(tracking))return out({error:"Clave de rastreo inválida"},400);
+const tracking=String(p.tracking||"").trim();
+const bank=String(p.bank||"").trim();if(!tracking&&!/^[\p{L}\d .&-]{2,80}$/u.test(bank))return out({error:"Banco inválido"},400);if(tracking&&!/^[A-Za-z0-9-]{6,80}$/.test(tracking))return out({error:"Clave de rastreo inválida"},400);
 const d=date();if(date()!==new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Mexico_City",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(o.created_at*1000)))return out({error:"Pedido de otro día; requiere revisión"},409);
 await db.prepare("UPDATE gx_orders SET sender_bank=? WHERE id=? AND sender_bank IS NULL").bind(bank,o.id).run();
 const locked=await db.prepare("SELECT sender_bank FROM gx_orders WHERE id=?").bind(o.id).first();if(locked.sender_bank!==bank)return out({error:"Banco ya fijado para este pedido"},409);
-const r=await fetch("https://api.veriko.mx/v1/validate?async=1",{method:"POST",headers:{...headers,"Idempotency-Key":o.id},redirect:"error",body:JSON.stringify({send_date:d,amount:1,...(tracking?{tracking_key:tracking}:{numeric_reference:String(o.reference)}),sender_bank:bank,beneficiary_account:o.recipient_account,client_ref:o.id,retry_policy:{enabled:true,max_retries:1,interval_seconds:300}})});
+const r=await fetch("https://api.veriko.mx/v1/validate?async=1",{method:"POST",headers:{...headers,"Idempotency-Key":o.id},redirect:"error",body:JSON.stringify({send_date:d,amount:1,...(tracking?{tracking_key:tracking}:{numeric_reference:String(o.reference)}),...(bank?{sender_bank:bank}:{}),beneficiary_account:o.recipient_account,client_ref:o.id,retry_policy:{enabled:true,max_retries:1,interval_seconds:300}})});
 if(!r.ok)return out({error:"Veriko rechazó la solicitud",provider_status:r.status},502);
 const j=await r.json();vid=j.data?.id||j.validation_id||j.data?.validation_id;if(!/^[a-f0-9-]{36}$/i.test(vid||""))return out({error:"Identificador de validación no reconocido"},502);
 await db.prepare("UPDATE gx_orders SET validation_id=? WHERE id=? AND validation_id IS NULL").bind(vid,o.id).run();

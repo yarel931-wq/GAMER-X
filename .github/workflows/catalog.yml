@@ -28,6 +28,10 @@ jobs:
           def products():
               req=urllib.request.Request('https://gamer-x.pages.dev/api/products',headers={'User-Agent':'GamerX-Catalog/1.0','Accept':'application/json'})
               with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as r: return json.load(r)
+          if command.get('action')=='edit_by_name':
+              matches=[p for p in products() if p['name']==command['name']]
+              if len(matches)!=1: raise SystemExit('Product missing or ambiguous; no changes')
+              command={'action':'edit','id':matches[0]['id'],'product':command['product']}
           target=None
           if command.get('action')=='edit_price_by_name':
               matches=[p for p in products() if p['name'].strip().casefold()==command['name'].strip().casefold()]

@@ -1,0 +1,12 @@
+export async function onRequestGet({params,env,request}) {
+ const id=String(params.id); if(!/^\d{1,15}$/.test(id))return new Response('Producto no encontrado',{status:404});
+ const p=await env.DB.prepare('SELECT * FROM products WHERE id=?').bind(Number(id)).first();if(!p)return new Response('Producto no encontrado',{status:404});
+ const base='https://gamer-x.pages.dev',url=base+'/producto/'+id;
+ const dead=/^Dead Island 2\b/i.test(p.name);
+ const img=dead?base+'/file_000000001e4c81f5ad7a2ed46e2693ca.png': /^https:\/\//i.test(p.image_url||'')?p.image_url: /^data:image\/jpeg;base64,/.test(p.image_url||'')?url+'/imagen':base+'/social-banner-v2.jpg';
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const price=dead?'$90 MXN':p.price_cents==null?'Consultar precio':new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(p.price_cents/100);
+ const desc=p.platform+' · '+price+' · GAMER X';
+ const wa='https://wa.me/522211927511?text='+encodeURIComponent('Hola Gamer X, me interesa '+p.name+' ('+p.platform+')\n'+url);
+ return new Response('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(p.name)+'</title><meta property="og:type" content="website"><meta property="og:title" content="'+esc(p.name)+'"><meta property="og:description" content="'+esc(desc)+'"><meta property="og:url" content="'+url+'"><meta property="og:image" content="'+esc(img)+'"><meta property="og:image:secure_url" content="'+esc(img)+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+esc(img)+'"></head><body style="background:#101012;color:white;font:18px system-ui;text-align:center;padding:24px"><a style="color:white" href="/">GAMER X · Ver catálogo</a><h1>'+esc(p.name)+'</h1><img style="width:100%;max-width:420px;border-radius:12px" src="'+esc(img)+'" alt="'+esc(p.name)+'"><p>'+esc(desc)+'</p><p>'+esc(p.description)+'</p><a style="display:inline-block;background:#168447;color:white;padding:14px;border-radius:8px" href="'+esc(wa)+'">Consultar por WhatsApp</a></body></html>',{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+}

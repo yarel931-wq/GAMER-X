@@ -2,7 +2,16 @@ export async function onRequest({request,env}) {
 const headers={'Content-Type':'application/json','Cache-Control':'no-store'};
 const out=(v,status=200)=>new Response(JSON.stringify(v),{status,headers});
 try {
-if(request.method==='GET') {const r=await env.DB.prepare('SELECT p.*, COALESCE(s.available_codes,0) AS available_codes FROM products p LEFT JOIN gx_public_stock s ON s.product_id=p.id ORDER BY p.featured DESC,p.id DESC').all();return out(r.results);}
+if(request.method==='GET') {
+await env.DB.prepare(`DELETE FROM gx_code_reservations WHERE expires_at <= unixepoch() AND delivered_at IS NULL AND item_id IN (SELECT i.id FROM gx_checkout_items i JOIN gx_checkouts o ON o.id=i.checkout_id WHERE o.status='pending' AND o.expires_at<=unixepoch() AND o.validation_id IS NULL)`).run();
+const r=await env.DB.prepare('SELECT p.*, COALESCE(s.available_codes,0) AS available_codes FROM products p LEFT JOIN gx_public_stock s ON s.product_id=p.id ORDER BY p.featured DESC,p.id DESC').all();
+if(env.PUBLIC_CHECKOUT_ENABLED==="true"){
+let open=false;
+try{const response=await fetch("https://api.veriko.mx/v1/usage/summary",{headers:{Authorization:"Bearer "+env.VERIKO_API_KEY,Accept:"application/json"},redirect:"manual"});if(response.ok){const body=await response.json();const q=body.data?.attributes??body.data??body;open=Number.isSafeInteger(q.remaining)&&Number.isSafeInteger(q.limit)&&Number.isSafeInteger(q.used)&&q.remaining>0&&q.remaining===Math.max(0,q.limit-q.used);}}catch{}
+if(!open)return out(r.results.map(p=>({...p,available_codes:0,payments_unavailable:true})));
+}
+return out(r.results);
+}
 if(request.method!=='POST')return out({error:'Método no permitido'},405);
 if(request.headers.get('Origin')!==new URL(request.url).origin)return out({error:'Origen inválido'},403);
 if(!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<20)return out({error:'Configuración pendiente'},503);

@@ -1,12 +1,8 @@
 {
-  "action": "add",
+  "action": "edit_by_name",
+  "name": "HBO Max Plan Premium conexión un perfil un dispositivo",
   "product": {
-    "name": "HBO Max Plan Premium conexión un perfil un dispositivo",
-    "category": "Suscripciones",
-    "platform": "Multiplataforma",
-    "price_cents": 5000,
-    "image_url": "",
-    "available": true,
-    "featured": false
+    "name": "HBO Max 1 mes Plan Premium - 1 perfil, 1 dispositivo",
+    "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/53/HBO_Max_logo_%28May_2025%29.png"
   }
 }

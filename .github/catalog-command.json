@@ -1,8 +1,13 @@
 {
-  "action": "edit_by_name",
-  "name": "HBO Max Plan Premium conexión un perfil un dispositivo",
+  "action": "add",
+  "official_xbox_id": "9N9Z4S1RD397",
   "product": {
-    "name": "HBO Max 1 mes Plan Premium - 1 perfil, 1 dispositivo",
-    "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/53/HBO_Max_logo_%28May_2025%29.png"
+    "name": "Metro Saga Bundle",
+    "description": "Código digital · Código región Argentina",
+    "category": "Videojuegos",
+    "platform": "Xbox",
+    "price_cents": 12000,
+    "available": true,
+    "featured": false
   }
 }

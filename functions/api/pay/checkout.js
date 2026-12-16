@@ -195,7 +195,7 @@ async function createOrder(env, p) {
     )[0] % 9000000;
 
   const expires =
-    Math.floor(Date.now() / 1000) + 1800;
+    Math.floor(Date.now() / 1000) + 300;
 
   let total = 0;
   const items = [];

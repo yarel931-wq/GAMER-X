@@ -1,13 +1,7 @@
 {
-  "action": "upsert_by_name",
+  "action": "edit_by_name",
+  "name": "Metro Saga Bundle",
   "product": {
-    "name": "Fortnite Paquete de Sol y Escamas",
-    "description": "Código región Sudáfrica",
-    "category": "Videojuegos",
-    "platform": "Xbox",
-    "price_cents": 13000,
-    "available": true,
-    "featured": false,
-    "image_url": "https://gamer-x.pages.dev/file_000000006ba481f58f72d0fff0581a3b.png"
+    "description": "Código región Argentina"
   }
 }

@@ -133,6 +133,21 @@ async function createOrder(env, p) {
     return out({ error: "Carrito inválido" }, 400);
   }
 
+  // Release only expired, undelivered reservations without an active validation.
+  // Orders with a submitted validation remain reserved for reconciliation.
+  await db.prepare(`
+    DELETE FROM gx_code_reservations
+    WHERE expires_at <= unixepoch()
+      AND delivered_at IS NULL
+      AND item_id IN (
+        SELECT i.id FROM gx_checkout_items i
+        JOIN gx_checkouts o ON o.id = i.checkout_id
+        WHERE o.status = 'pending'
+          AND o.expires_at <= unixepoch()
+          AND o.validation_id IS NULL
+      )
+  `).run();
+
   const quantities = new Map();
 
   for (const value of p.items) {

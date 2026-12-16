@@ -373,6 +373,14 @@ async function validatePayment(env, order, p) {
       const used = await db.prepare(`SELECT 1 FROM gx_checkouts WHERE UPPER(TRIM(transfer_identity)) = ? UNION ALL SELECT 1 FROM gx_orders WHERE UPPER(TRIM(transfer_identity)) = ? LIMIT 1`).bind(tracking, tracking).first();
       if (used) return out({status:"review",error:"Esta transferencia ya fue utilizada. No se entregarán códigos adicionales."},409);
     }
+    // Persist the submitted tracking key before contacting the payment provider.
+    // The primary key makes concurrent claims by different orders impossible.
+    if (p.method === "tracking") {
+      await db.prepare("CREATE TABLE IF NOT EXISTS gx_tracking_claims (tracking_key TEXT PRIMARY KEY, checkout_id TEXT NOT NULL, created_at INTEGER NOT NULL DEFAULT (unixepoch()))").run();
+      await db.prepare("INSERT INTO gx_tracking_claims (tracking_key, checkout_id) VALUES (?, ?) ON CONFLICT(tracking_key) DO NOTHING").bind(tracking, order.id).run();
+      const claim = await db.prepare("SELECT checkout_id FROM gx_tracking_claims WHERE tracking_key = ?").bind(tracking).first();
+      if (claim?.checkout_id !== order.id) return out({status:"review",error:"Clave de rastreo vinculada a otro pedido. Contacta a soporte."},409);
+    }
     const body = JSON.stringify({
       send_date: paymentDate(order.created_at),
       amount: order.total_cents / 100,
@@ -502,6 +510,11 @@ async function validatePayment(env, order, p) {
 
   const identity = String(b.trackingKey)
     .trim().toUpperCase();
+
+  await db.prepare("CREATE TABLE IF NOT EXISTS gx_tracking_claims (tracking_key TEXT PRIMARY KEY, checkout_id TEXT NOT NULL, created_at INTEGER NOT NULL DEFAULT (unixepoch()))").run();
+  await db.prepare("INSERT INTO gx_tracking_claims (tracking_key, checkout_id) VALUES (?, ?) ON CONFLICT(tracking_key) DO NOTHING").bind(identity, order.id).run();
+  const confirmedClaim = await db.prepare("SELECT checkout_id FROM gx_tracking_claims WHERE tracking_key = ?").bind(identity).first();
+  if (confirmedClaim?.checkout_id !== order.id) return out({status:"review",error:"Transferencia vinculada a otro pedido. Contacta a soporte."},409);
 
   await db.batch([
     db.prepare(`

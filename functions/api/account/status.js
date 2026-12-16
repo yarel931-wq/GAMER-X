@@ -1,0 +1,1 @@
+export async function onRequestGet({env}){return Response.json({email_provider:"Resend",api_key_configured:!!env.RESEND_API_KEY,sender_configured:!!env.RESEND_FROM,authentication_enabled:false,email_delivery_verified:false},{headers:{"Cache-Control":"no-store"}})}

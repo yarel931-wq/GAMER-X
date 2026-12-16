@@ -4,6 +4,14 @@ const out=(v,status=200)=>new Response(JSON.stringify(v),{status,headers});
 try {
 if(request.method==='GET') {
 await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
+await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_catalog_migrations (id TEXT PRIMARY KEY)").run();
+const migration="essential-mx-1m-20261216";
+if(!await env.DB.prepare("SELECT id FROM gx_catalog_migrations WHERE id=?").bind(migration).first()){
+await env.DB.batch([
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=?)").bind("Xbox Game Pass Essential – 1 mes","Código región México.","Suscripciones","Xbox",12000,"",1,0,migration,"Xbox Game Pass Essential – 1 mes"),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(migration)
+]);}
+
 await env.DB.prepare(`DELETE FROM gx_code_reservations WHERE expires_at <= unixepoch() AND delivered_at IS NULL AND item_id IN (SELECT i.id FROM gx_checkout_items i JOIN gx_checkouts o ON o.id=i.checkout_id WHERE o.status='pending' AND o.expires_at<=unixepoch() AND o.validation_id IS NULL)`).run();
 const r=await env.DB.prepare('SELECT p.*, COALESCE(s.available_codes,0) AS available_codes FROM products p LEFT JOIN gx_public_stock s ON s.product_id=p.id WHERE NOT EXISTS (SELECT 1 FROM gx_archived_products a WHERE a.product_id=p.id) ORDER BY p.featured DESC,p.id DESC').all();
 if(env.PUBLIC_CHECKOUT_ENABLED==="true"){

@@ -131,7 +131,7 @@ alt="GAMER X">
 Pagar por transferencia
 </button>
 
-<p class="note" id="paymentMessage"></p>
+<p class="note" id="paymentMessage"></p><button id="quotaCheck" class="checkout" hidden>Consultar cuota de prueba (sin cobro)</button>
 
 <a class="continue" href="/#catalogo">
 Seguir comprando
@@ -165,6 +165,17 @@ try {
   cart = [];
 }
 
+const quotaButton=document.getElementById("quotaCheck");
+quotaButton.hidden=!sessionStorage.getItem("gxTestKey");
+quotaButton.onclick=async()=>{
+ quotaButton.disabled=true;
+ try{
+ const r=await fetch("/api/pay/checkout",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","X-Checkout-Test-Key":sessionStorage.getItem("gxTestKey")||""},body:JSON.stringify({action:"quota"})});
+ const d=await r.json();
+ message.textContent=r.ok&&Number.isSafeInteger(d.remaining)?"Veriko: "+d.remaining+" validaciones restantes. Consulta sin cobro.":"Consulta de cuota no disponible (HTTP "+r.status+").";
+ }catch{message.textContent="Error de conexión al consultar cuota.";}
+ finally{quotaButton.disabled=false;}
+};
 function money(cents) {
   return "$" + (cents / 100).toFixed(2) + " MXN";
 }

@@ -1,8 +1,1 @@
-{
-  "action": "edit_by_name",
-  "name": "Prueba",
-  "product": {
-    "available": true,
-    "description": "Prueba de compra digital de $1 MXN. Validación SPEI mediante la pantalla privada de prueba."
-  }
-}
+{"action":"test"}

@@ -1,0 +1,31 @@
+const enc=new TextEncoder();
+const out=(v,status=200)=>Response.json(v,{status,headers:{"Cache-Control":"no-store"}});
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+export async function onRequestPost({request,env}){
+try{
+if(request.headers.get("Origin")!==new URL(request.url).origin)return out({error:"Origen inválido"},403);
+if(!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<20||!env.CATALOG_TOKEN||env.CATALOG_TOKEN.length<32)return out({error:"Configuración incompleta"},503);
+if(!/^application\/json(?:;|$)/i.test(request.headers.get("Content-Type")||""))return out({error:"Formato inválido"},415);
+const raw=await request.text();if(raw.length>40000)return out({error:"Solicitud demasiado grande"},413);
+const p=JSON.parse(raw);if(typeof p.password!=="string"||p.password.length>512)return out({error:"Acceso denegado"},401);
+const key=await crypto.subtle.importKey("raw",enc.encode(env.ADMIN_PASSWORD),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
+const candidate=await crypto.subtle.importKey("raw",enc.encode(p.password||" "),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+const msg=enc.encode("gx-inventory-admin");
+if(!await crypto.subtle.verify("HMAC",key,await crypto.subtle.sign("HMAC",candidate,msg),msg))return out({error:"Acceso denegado"},401);
+const id=Number(p.product_id);if(!Number.isSafeInteger(id)||id<1)return out({error:"Producto inválido"},400);
+if(!await env.DB.prepare("SELECT id FROM products WHERE id=?").bind(id).first())return out({error:"Producto inexistente"},404);
+let added=0;
+if(p.action==="add"){
+if(!Array.isArray(p.codes)||p.codes.length<1||p.codes.length>100||p.codes.some(c=>typeof c!=="string"||!c.trim()||c.trim().length>256||/[\x00-\x1f\x7f]/.test(c.trim())))return out({error:"Introduce entre 1 y 100 códigos válidos"},400);
+const base=await crypto.subtle.importKey("raw",enc.encode(env.CATALOG_TOKEN),"HKDF",false,["deriveKey"]);
+const derive=(info,algorithm,uses)=>crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:enc.encode("GAMER-X-inventory-v1"),info:enc.encode(info)},base,algorithm,false,uses);
+const aes=await derive("encryption",{name:"AES-GCM",length:256},["encrypt"]);
+const mac=await derive("fingerprint",{name:"HMAC",hash:"SHA-256",length:256},["sign"]);
+const statements=[];
+for(const c of p.codes){const code=c.trim(),uid=crypto.randomUUID(),iv=crypto.getRandomValues(new Uint8Array(12));const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:enc.encode(id+":"+uid)},aes,enc.encode(code));const fingerprint=b64(await crypto.subtle.sign("HMAC",mac,enc.encode(code.toUpperCase())));statements.push(env.DB.prepare("INSERT INTO gx_codes(id,product_id,encrypted_code,code_fingerprint) VALUES(?,?,?,?) ON CONFLICT(code_fingerprint) DO NOTHING").bind(uid,id,"v1:"+b64(iv)+":"+b64(cipher),fingerprint));}
+const results=await env.DB.batch(statements);added=results.reduce((n,r)=>n+(r.meta?.changes||0),0);
+}else if(p.action!=="stock")return out({error:"Acción inválida"},400);
+const stock=await env.DB.prepare("SELECT COUNT(*) AS total,COUNT(CASE WHEN order_id IS NULL THEN 1 END) AS available FROM gx_codes WHERE product_id=?").bind(id).first();
+return out({added,available:stock.available,sold:stock.total-stock.available});
+}catch{return out({error:"No se pudo gestionar el inventario"},500);}
+}

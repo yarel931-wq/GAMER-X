@@ -287,8 +287,8 @@ payButton.onclick = async () => {
       JSON.stringify(data)
     );
 
-    message.textContent =
-      "Pedido reservado. Pantalla de pago en preparación.";
+    window.location.assign("/pay/");
+  
 
   } catch (error) {
     message.textContent = error.message;

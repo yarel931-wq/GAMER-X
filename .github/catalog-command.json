@@ -1,13 +1,8 @@
 {
-  "action": "upsert_by_name",
+  "action": "edit_by_name",
+  "name": "Prueba",
   "product": {
-    "name": "Prueba",
-    "description": "Producto de prueba del sistema de entrega digital. Compra temporalmente deshabilitada hasta verificar la integración SPEI.",
-    "category": "Videojuegos",
-    "platform": "Xbox",
-    "price_cents": 100,
-    "image_url": "https://gamer-x.pages.dev/file_00000000159881f59969b23d18020dc9.png",
-    "available": false,
-    "featured": false
+    "available": true,
+    "description": "Prueba de compra digital de $1 MXN. Validación SPEI mediante la pantalla privada de prueba."
   }
 }

@@ -341,10 +341,13 @@ async function validatePayment(env, order, p) {
       return out({ error: "Selecciona tu banco" }, 400);
     }
 
+    const tracking = String(p.tracking_key || "").trim().toUpperCase();
+    if (p.method === "tracking" && !/^[A-Z0-9 ._/-]{1,30}$/.test(tracking)) return out({error:"Clave de rastreo inválida"},400);
+    if (!["reference","tracking"].includes(p.method)) return out({error:"Selecciona el método de validación"},400);
     const body = JSON.stringify({
       send_date: paymentDate(order.created_at),
       amount: order.total_cents / 100,
-      numeric_reference: String(order.reference),
+      ...(p.method === "tracking" ? {tracking_key: tracking} : {numeric_reference: String(order.reference)}),
       sender_bank: bank,
       beneficiary_account: env.SPEI_RECIPIENT_CLABE,
       client_ref: order.id
@@ -423,8 +426,7 @@ async function validatePayment(env, order, p) {
       a.is_playground !== false ||
       a.account_cross_checked !== true ||
       q?.client_ref !== order.id ||
-      String(q?.numeric_reference) !==
-        String(order.reference) ||
+      (!q?.tracking_key && String(q?.numeric_reference) !== String(order.reference)) ||
       String(b?.beneficiaryAccount) !==
         env.SPEI_RECIPIENT_CLABE ||
       Number(b?.amount) !==
@@ -447,8 +449,7 @@ async function validatePayment(env, order, p) {
   const cepDate = String(b.operationDate)
     .replace(/-/g, "");
 
-  if (String(cepReference) !==
-        String(order.reference) ||
+  if ((q?.tracking_key ? String(q.tracking_key).trim().toUpperCase() !== String(b.trackingKey).trim().toUpperCase() : String(cepReference) !== String(order.reference)) ||
       cepDate !== paymentDate(order.created_at)
         .replace(/-/g, "")) {
     return out({

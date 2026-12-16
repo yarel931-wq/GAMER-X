@@ -2,7 +2,7 @@ export async function onRequest({request,env}) {
 const headers={'Content-Type':'application/json','Cache-Control':'no-store'};
 const out=(v,status=200)=>new Response(JSON.stringify(v),{status,headers});
 try {
-if(request.method==='GET') {const r=await env.DB.prepare('SELECT * FROM products ORDER BY featured DESC,id DESC').all();return out(r.results);}
+if(request.method==='GET') {const r=await env.DB.prepare('SELECT p.*, COALESCE(s.available_codes,0) AS available_codes FROM products p LEFT JOIN gx_public_stock s ON s.product_id=p.id ORDER BY p.featured DESC,p.id DESC').all();return out(r.results);}
 if(request.method!=='POST')return out({error:'Método no permitido'},405);
 if(request.headers.get('Origin')!==new URL(request.url).origin)return out({error:'Origen inválido'},403);
 if(!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<20)return out({error:'Configuración pendiente'},503);

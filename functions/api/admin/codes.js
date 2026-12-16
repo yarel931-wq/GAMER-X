@@ -33,6 +33,14 @@ COUNT(CASE WHEN c.order_id IS NULL AND r.code_id IS NOT NULL AND r.delivered_at 
 FROM gx_codes c LEFT JOIN gx_code_reservations r ON r.code_id=c.id
 WHERE c.product_id=?
 `).bind(id).first();
-return out({added,available:stock.available,sold:stock.sold,reserved:stock.reserved});
+const result={added,available:stock.available,sold:stock.sold,reserved:stock.reserved,duplicates:p.action==="add"?p.codes.length-added:0};
+if(p.action==="stock"||p.action==="add"){
+const base=await crypto.subtle.importKey("raw",enc.encode(env.CATALOG_TOKEN),"HKDF",false,["deriveKey"]);
+const aes=await crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:enc.encode("GAMER-X-inventory-v1"),info:enc.encode("encryption")},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+const rows=await env.DB.prepare("SELECT c.id,c.encrypted_code,CASE WHEN c.order_id IS NOT NULL OR r.delivered_at IS NOT NULL THEN 'Entregado' WHEN r.code_id IS NOT NULL THEN 'Reservado' ELSE 'Disponible' END AS state FROM gx_codes c LEFT JOIN gx_code_reservations r ON r.code_id=c.id WHERE c.product_id=? ORDER BY c.created_at,c.id").bind(id).all();
+const decode=v=>Uint8Array.from(atob(v),x=>x.charCodeAt(0));
+result.codes=await Promise.all(rows.results.map(async row=>{try{const [version,iv,cipher]=row.encrypted_code.split(":");if(version!=="v1")throw Error();const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:decode(iv),additionalData:enc.encode(id+":"+row.id)},aes,decode(cipher));return {code:new TextDecoder().decode(plain),state:row.state}}catch{return {code:null,state:row.state}}}));
+}
+return out(result);
 }catch{return out({error:"No se pudo gestionar el inventario"},500);}
 }

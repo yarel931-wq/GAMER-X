@@ -1,7 +1,12 @@
 {
-  "action": "edit_by_name",
-  "name": "Metro Saga Bundle",
+  "action": "upsert_by_name",
   "product": {
-    "description": "Código región Argentina"
+    "name": "Fortnite Paquete de Surfeo Shaka",
+    "description": "Código región Sudáfrica",
+    "category": "Videojuegos",
+    "platform": "Xbox",
+    "price_cents": 12000,
+    "available": true,
+    "featured": false
   }
 }

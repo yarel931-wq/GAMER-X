@@ -24,10 +24,11 @@ let vid=o.validation_id;
 if(!vid){
 if(p.action!=="validate")return out({status:"pending"});
 const bank=String(p.bank||"").trim();if(!/^[\p{L}\d .&-]{2,80}$/u.test(bank))return out({error:"Banco inválido"},400);
+const tracking=String(p.tracking||"").trim();if(tracking&&!/^[A-Za-z0-9-]{6,80}$/.test(tracking))return out({error:"Clave de rastreo inválida"},400);
 const d=date();if(date()!==new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Mexico_City",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(o.created_at*1000)))return out({error:"Pedido de otro día; requiere revisión"},409);
 await db.prepare("UPDATE gx_orders SET sender_bank=? WHERE id=? AND sender_bank IS NULL").bind(bank,o.id).run();
 const locked=await db.prepare("SELECT sender_bank FROM gx_orders WHERE id=?").bind(o.id).first();if(locked.sender_bank!==bank)return out({error:"Banco ya fijado para este pedido"},409);
-const r=await fetch("https://api.veriko.mx/v1/validate?async=1",{method:"POST",headers:{...headers,"Idempotency-Key":o.id},redirect:"error",body:JSON.stringify({send_date:d,amount:1,numeric_reference:String(o.reference),sender_bank:bank,beneficiary_account:o.recipient_account,client_ref:o.id,retry_policy:{enabled:true,max_retries:1,interval_seconds:300}})});
+const r=await fetch("https://api.veriko.mx/v1/validate?async=1",{method:"POST",headers:{...headers,"Idempotency-Key":o.id},redirect:"error",body:JSON.stringify({send_date:d,amount:1,...(tracking?{tracking_key:tracking}:{numeric_reference:String(o.reference)}),sender_bank:bank,beneficiary_account:o.recipient_account,client_ref:o.id,retry_policy:{enabled:true,max_retries:1,interval_seconds:300}})});
 if(!r.ok)return out({error:"Veriko rechazó la solicitud",provider_status:r.status},502);
 const j=await r.json();vid=j.data?.id||j.validation_id||j.data?.validation_id;if(!/^[a-f0-9-]{36}$/i.test(vid||""))return out({error:"Identificador de validación no reconocido"},502);
 await db.prepare("UPDATE gx_orders SET validation_id=? WHERE id=? AND validation_id IS NULL").bind(vid,o.id).run();
@@ -35,7 +36,7 @@ await db.prepare("UPDATE gx_orders SET validation_id=? WHERE id=? AND validation
 const r=await fetch("https://api.veriko.mx/v1/validations/"+encodeURIComponent(vid),{headers,redirect:"error"});if(!r.ok)return out({error:"Consulta pendiente",provider_status:r.status},502);
 const j=await r.json(),a=j.data?.attributes,b=a?.banxico_result,q=a?.request_data;
 if(a?.status==="valid"&&a.banxico_status==="valid"){
-if(j.data.id!==vid||a.is_playground!==false||a.account_cross_checked!==true||q?.client_ref!==o.id||String(q.numeric_reference)!==String(o.reference)||String(b?.beneficiaryAccount)!==o.recipient_account||Number(b?.amount)!==1||!b?.trackingKey||!b?.senderBank||!b?.operationDate||!b?.digitalSignature)return out({status:"review",reason:"CEP no cumple todos los controles; no se entrega código"});
+if(j.data.id!==vid||a.is_playground!==false||a.account_cross_checked!==true||q?.client_ref!==o.id||(q.tracking_key?String(q.tracking_key).toUpperCase()!==String(b?.trackingKey).toUpperCase():String(q.numeric_reference)!==String(o.reference))||String(b?.beneficiaryAccount)!==o.recipient_account||Number(b?.amount)!==1||!b?.trackingKey||!b?.senderBank||!b?.operationDate||!b?.digitalSignature)return out({status:"review",reason:"CEP no cumple todos los controles; no se entrega código"});
 const identity=String(b.trackingKey).trim().toUpperCase();
 await db.batch([db.prepare("UPDATE gx_orders SET status='verified',transfer_identity=?,verified_at=unixepoch() WHERE id=? AND status='pending' AND validation_id=?").bind(identity,o.id,vid),db.prepare("UPDATE gx_codes SET order_id=? WHERE id=(SELECT id FROM gx_codes WHERE product_id=? AND order_id IS NULL ORDER BY created_at,id LIMIT 1) AND EXISTS(SELECT 1 FROM gx_orders WHERE id=? AND status='verified') AND NOT EXISTS(SELECT 1 FROM gx_codes WHERE order_id=?)").bind(o.id,product.id,o.id,o.id),db.prepare("UPDATE gx_orders SET status='delivered' WHERE id=? AND status='verified' AND EXISTS(SELECT 1 FROM gx_codes WHERE order_id=? AND product_id=?)").bind(o.id,o.id,product.id)]);
 const done=await db.prepare("SELECT status FROM gx_orders WHERE id=?").bind(o.id).first();if(done.status==="delivered")return deliver(o);return out({status:"review",reason:"Pago confirmado; entrega pendiente"});

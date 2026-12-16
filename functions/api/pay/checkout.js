@@ -471,7 +471,12 @@ async function validatePayment(env, order, p) {
         AND validation_id = ?
         AND NOT EXISTS (
           SELECT 1 FROM gx_orders
-          WHERE UPPER(transfer_identity) = ?
+          WHERE UPPER(TRIM(transfer_identity)) = ?
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM gx_checkouts other
+          WHERE other.id <> gx_checkouts.id
+            AND UPPER(TRIM(other.transfer_identity)) = ?
         )
         AND NOT EXISTS (
           SELECT 1
@@ -486,7 +491,7 @@ async function validatePayment(env, order, p) {
                 AND c.order_id IS NULL
             )
         )
-    `).bind(identity, order.id, vid, identity),
+    `).bind(identity, order.id, vid, identity, identity),
 
     db.prepare(`
       UPDATE gx_code_reservations

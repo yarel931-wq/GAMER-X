@@ -107,6 +107,7 @@ button:disabled{opacity:.5}
   color:#bbb;
   text-align:center
 }
+.quantity{display:flex;align-items:center;gap:10px;margin-top:8px}.quantity button{border:1px solid #555;border-radius:8px;min-width:36px;color:white}.quantity span{font-size:14px}article small{color:#bbb;font-size:12px}
 </style>
 </head>
 <body>
@@ -177,7 +178,7 @@ function render() {
   const counts = new Map();
   for(const id of cart) counts.set(String(id),(counts.get(String(id))||0)+1);
 
-  cart.forEach((id, i) => {
+  counts.forEach((quantity, id) => {
     const p = rows.find(
       x => String(x.id) === String(id)
     );
@@ -211,26 +212,61 @@ function render() {
 
     const price = document.createElement("p");
     price.textContent = available
-      ? money(p.price_cents)
+      ? money(p.price_cents * quantity)
       : "Sin stock suficiente · elimina unidades";
 
     if (available) {
-      total += p.price_cents;
+      total += p.price_cents * quantity;
     } else {
       valid = false;
     }
 
-    info.append(name, price);
+    const controls = document.createElement("div");
+    controls.className = "quantity";
+    const minus = document.createElement("button");
+    minus.textContent = "−";
+    minus.setAttribute("aria-label","Quitar una unidad");
+    minus.disabled = busy;
+    minus.onclick = () => {
+      if(busy)return;
+      const i=cart.findIndex(x=>String(x)===id);
+      if(i>=0)cart.splice(i,1);
+      localStorage.setItem("gxCart",JSON.stringify(cart));render();
+    };
+    const count = document.createElement("span");
+    count.textContent = quantity + " unidades";
+    const plus = document.createElement("button");
+    plus.textContent = "+";
+    plus.setAttribute("aria-label","Agregar una unidad");
+    plus.disabled = busy || !p?.available || quantity>=Number(p.available_codes||0);
+    plus.onclick = async () => {
+      if(busy)return;
+      busy=true;render();
+      try{
+        const r=await fetch("/api/products",{cache:"no-store"});
+        if(!r.ok)throw Error();
+        rows=await r.json();
+        const fresh=rows.find(x=>String(x.id)===id);
+        if(fresh?.available && cart.filter(x=>String(x)===id).length<Number(fresh.available_codes||0)){
+          cart.push(id);localStorage.setItem("gxCart",JSON.stringify(cart));
+        }else message.textContent="Has alcanzado el límite de existencias.";
+      }catch{message.textContent="No se pudo consultar el inventario.";}
+      finally{busy=false;render();}
+    };
+    controls.append(minus,count,plus);
+    const unit = document.createElement("small");
+    unit.textContent = p ? money(p.price_cents)+" por unidad · "+Number(p.available_codes||0)+" disponibles" : "";
+    info.append(name, price, unit, controls);
 
     const remove = document.createElement("button");
-    remove.setAttribute("aria-label", "Eliminar producto");
+    remove.setAttribute("aria-label", "Eliminar todas las unidades del producto");
 
     remove.innerHTML =
       '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
 
     remove.onclick = () => {
       if (busy) return;
-      cart.splice(i, 1);
+      cart = cart.filter(x=>String(x)!==id);
       localStorage.setItem(
         "gxCart", JSON.stringify(cart)
       );

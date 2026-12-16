@@ -19,13 +19,21 @@ jobs:
           bg=ImageEnhance.Brightness(bg).enhance(.48).convert('RGBA')
           logo=Image.open('file_00000000159881f59969b23d18020dc9.png').convert('RGBA')
           logo.thumbnail((790,400),Image.Resampling.LANCZOS)
-          bg.alpha_composite(logo,((1200-logo.width)//2,155))
+          bg.alpha_composite(logo,((1200-logo.width)//2,(630-logo.height)//2))
           d=ImageDraw.Draw(bg)
           f=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',38)
-          d.text((600,75),'Tu tienda virtual de videojuegos favorita',font=f,anchor='mm',fill='white',stroke_width=2,stroke_fill='black')
-          bg.convert('RGB').save('social-banner.jpg',quality=93,optimize=True)
+          bg.convert('RGB').save('social-banner-v2.jpg',quality=93,optimize=True)
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add social-banner.jpg
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('index.html')
+          s=p.read_text()
+          old='https://gamer-x.pages.dev/file_00000000159881f59969b23d18020dc9.png'
+          for tag in ['property="og:image"', 'name="twitter:image"']:
+              s=s.replace(tag+' content="'+old+'"',tag+' content="https://gamer-x.pages.dev/social-banner-v2.jpg"')
+          p.write_text(s)
+          PY
+          git add social-banner-v2.jpg index.html
           git diff --cached --quiet || (git commit -m 'Generate branded social preview' && git push)

@@ -109,8 +109,8 @@ async function receipt(env, order) {
     products.push({
       product_id: item.product_id,
       name: item.product_name,
-      image: "/producto/" +
-        item.product_id + "/imagen",
+      image_url: item.image_url || "",
+      image: item.image_url || "/producto/" + item.product_id + "/imagen",
       region: item.region,
       quantity: item.quantity,
       price_cents: item.price_cents,

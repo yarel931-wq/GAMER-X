@@ -238,9 +238,9 @@ async function createOrder(env, p) {
       INSERT INTO gx_checkouts
       (id, token_hash, reference, total_cents,
        status, expires_at)
-      SELECT ?, ?, ?, ?, 'pending', ? WHERE (SELECT COUNT(*) FROM gx_checkouts WHERE status='pending' AND validation_id IS NULL AND expires_at > unixepoch() AND total_cents > 0) < ?
+      SELECT ?, ?, ?, ?, 'pending', ? WHERE (SELECT COUNT(*) FROM gx_checkouts WHERE status='pending' AND validation_id IS NULL AND expires_at > unixepoch() AND total_cents > 0) < ? AND NOT EXISTS (SELECT 1 FROM gx_checkouts WHERE reference = ?)
     `).bind(
-      orderId, tokenHash, reference, total, expires, remaining
+      orderId, tokenHash, reference, total, expires, remaining, reference
     )
   ];
 
@@ -312,7 +312,7 @@ async function createOrder(env, p) {
   try {
     await db.batch(statements);
   } catch (error) {
-    return out({error:"No se pudo reservar el pedido. No realices transferencias."},409);
+    return out({error:"No se pudo reservar el pedido. Actualiza el carrito e inténtalo nuevamente. No realices transferencias."},409);
   }
 
   const saved = await db.prepare(`
@@ -350,7 +350,7 @@ async function validatePayment(env, order, p) {
 
   if (!vid) {
     if (p.action !== "validate") {
-      return out({ status: "pending" });
+      return out({ status: order.expires_at <= Date.now()/1000 ? "expired" : "pending" });
     }
 
     if (order.expires_at <= Date.now() / 1000) {
@@ -369,6 +369,10 @@ async function validatePayment(env, order, p) {
     const tracking = String(p.tracking_key || "").trim().toUpperCase();
     if (p.method === "tracking" && !/^[A-Z0-9 ._/-]{1,30}$/.test(tracking)) return out({error:"Clave de rastreo inválida"},400);
     if (!["reference","tracking"].includes(p.method)) return out({error:"Selecciona el método de validación"},400);
+    if (p.method === "tracking") {
+      const used = await db.prepare(`SELECT 1 FROM gx_checkouts WHERE UPPER(TRIM(transfer_identity)) = ? UNION ALL SELECT 1 FROM gx_orders WHERE UPPER(TRIM(transfer_identity)) = ? LIMIT 1`).bind(tracking, tracking).first();
+      if (used) return out({status:"review",error:"Esta transferencia ya fue utilizada. No se entregarán códigos adicionales."},409);
+    }
     const body = JSON.stringify({
       send_date: paymentDate(order.created_at),
       amount: order.total_cents / 100,

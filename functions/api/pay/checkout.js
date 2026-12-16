@@ -67,6 +67,11 @@ async function decryptCode(env, row) {
 
 async function receipt(env, order) {
   const db = env.DB;
+  const delivery = await db.prepare("SELECT MAX(r.delivered_at) AS delivered_at FROM gx_code_reservations r JOIN gx_checkout_items i ON i.id=r.item_id WHERE i.checkout_id=?").bind(order.id).first();
+  const deliveredAt=Number(delivery?.delivered_at);
+  if(!Number.isSafeInteger(deliveredAt)||deliveredAt<=0)return out({status:"review",error:"Entrega pendiente de revisión"},409);
+  const receiptExpires=deliveredAt+3600;
+  if(Date.now()/1000>=receiptExpires)return out({status:"receipt_expired",receipt_expires_at:receiptExpires,reference:order.reference,error:"El plazo de una hora para consultar tus códigos y comprobante terminó."},410);
 
   const items = await db.prepare(`
     SELECT *
@@ -117,6 +122,7 @@ async function receipt(env, order) {
 
   return out({
     status: "delivered",
+    receipt_expires_at: receiptExpires,
     order_id: order.id,
     reference: order.reference,
     total_cents: order.total_cents,

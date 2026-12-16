@@ -1,0 +1,579 @@
+
+const enc = new TextEncoder();
+
+const out = (data, status = 200) =>
+  Response.json(data, {
+    status,
+    headers: { "Cache-Control": "no-store" }
+  });
+
+async function hash(value) {
+  const bytes = await crypto.subtle.digest(
+    "SHA-256", enc.encode(value)
+  );
+  return Array.from(new Uint8Array(bytes),
+    b => b.toString(16).padStart(2, "0")
+  ).join("");
+}
+
+function paymentDate(timestamp) {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Mexico_City",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date(timestamp * 1000));
+}
+
+async function decryptCode(env, row) {
+  const base = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(env.CATALOG_TOKEN),
+    "HKDF",
+    false,
+    ["deriveKey"]
+  );
+
+  const aes = await crypto.subtle.deriveKey({
+    name: "HKDF",
+    hash: "SHA-256",
+    salt: enc.encode("GAMER-X-inventory-v1"),
+    info: enc.encode("encryption")
+  }, base, {
+    name: "AES-GCM",
+    length: 256
+  }, false, ["decrypt"]);
+
+  const [version, iv, cipher] =
+    row.encrypted_code.split(":");
+
+  if (version !== "v1") {
+    throw new Error("Código incompatible");
+  }
+
+  const bytes = x =>
+    Uint8Array.from(atob(x), c => c.charCodeAt(0));
+
+  const plain = await crypto.subtle.decrypt({
+    name: "AES-GCM",
+    iv: bytes(iv),
+    additionalData: enc.encode(
+      row.product_id + ":" + row.code_id
+    )
+  }, aes, bytes(cipher));
+
+  return new TextDecoder().decode(plain);
+}
+
+async function receipt(env, order) {
+  const db = env.DB;
+
+  const items = await db.prepare(`
+    SELECT *
+    FROM gx_checkout_items
+    WHERE checkout_id = ?
+  `).bind(order.id).all();
+
+  const products = [];
+
+  for (const item of items.results) {
+    const codes = await db.prepare(`
+      SELECT c.id AS code_id,
+             c.product_id,
+             c.encrypted_code
+      FROM gx_code_reservations r
+      JOIN gx_codes c ON c.id = r.code_id
+      WHERE r.item_id = ?
+        AND r.delivered_at IS NOT NULL
+        AND c.product_id = ?
+    `).bind(item.id, item.product_id).all();
+
+    if (codes.results.length !== item.quantity) {
+      return out({
+        status: "review",
+        error: "Entrega pendiente de revisión"
+      }, 409);
+    }
+
+    const delivered = [];
+
+    for (const code of codes.results) {
+      delivered.push(await decryptCode(env, code));
+    }
+
+    products.push({
+      product_id: item.product_id,
+      name: item.product_name,
+      image: "/producto/" +
+        item.product_id + "/imagen",
+      region: item.region,
+      quantity: item.quantity,
+      price_cents: item.price_cents,
+      subtotal_cents:
+        item.price_cents * item.quantity,
+      codes: delivered
+    });
+  }
+
+  return out({
+    status: "delivered",
+    order_id: order.id,
+    reference: order.reference,
+    total_cents: order.total_cents,
+    products
+  });
+}
+
+async function createOrder(env, p) {
+  const db = env.DB;
+
+  if (!Array.isArray(p.items) ||
+      p.items.length < 1 ||
+      p.items.length > 20) {
+    return out({ error: "Carrito inválido" }, 400);
+  }
+
+  const quantities = new Map();
+
+  for (const value of p.items) {
+    const id = Number(value);
+
+    if (!Number.isSafeInteger(id) || id < 1) {
+      return out({ error: "Producto inválido" }, 400);
+    }
+
+    quantities.set(
+      id, (quantities.get(id) || 0) + 1
+    );
+  }
+
+  const orderId = crypto.randomUUID();
+  const token =
+    crypto.randomUUID() + crypto.randomUUID();
+
+  const tokenHash = await hash(token);
+
+  const reference = 1000000 +
+    crypto.getRandomValues(
+      new Uint32Array(1)
+    )[0] % 9000000;
+
+  const expires =
+    Math.floor(Date.now() / 1000) + 1800;
+
+  let total = 0;
+  const items = [];
+
+  for (const [id, quantity] of quantities) {
+    const product = await db.prepare(`
+      SELECT p.*, s.available_codes
+      FROM products p
+      JOIN gx_public_stock s
+        ON s.product_id = p.id
+      WHERE p.id = ?
+    `).bind(id).first();
+
+    if (!product ||
+        !product.available ||
+        product.available_codes < quantity ||
+        !Number.isSafeInteger(product.price_cents) ||
+        product.price_cents <= 0) {
+      return out({
+        error: "Producto agotado o no disponible",
+        product_id: id
+      }, 409);
+    }
+
+    total += product.price_cents * quantity;
+
+    items.push({
+      id: crypto.randomUUID(),
+      product_id: id,
+      name: product.name,
+      image_url: product.image_url || "",
+      region: product.platform || "",
+      price_cents: product.price_cents,
+      quantity
+    });
+  }
+
+  const statements = [
+    db.prepare(`
+      INSERT INTO gx_checkouts
+      (id, token_hash, reference, total_cents,
+       status, expires_at)
+      VALUES (?, ?, ?, ?, 'pending', ?)
+    `).bind(
+      orderId, tokenHash, reference, total, expires
+    )
+  ];
+
+  for (const item of items) {
+    statements.push(
+      db.prepare(`
+        INSERT INTO gx_checkout_items
+        (id, checkout_id, product_id, product_name,
+         image_url, region, price_cents, quantity)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        item.id, orderId, item.product_id,
+        item.name, item.image_url, item.region,
+        item.price_cents, item.quantity
+      )
+    );
+
+    for (let n = 0; n < item.quantity; n++) {
+      statements.push(
+        db.prepare(`
+          INSERT INTO gx_code_reservations
+          (code_id, item_id, expires_at)
+          SELECT c.id, ?, ?
+          FROM gx_codes c
+          WHERE c.product_id = ?
+            AND c.order_id IS NULL
+            AND NOT EXISTS (
+              SELECT 1
+              FROM gx_code_reservations r
+              WHERE r.code_id = c.id
+            )
+          ORDER BY c.created_at, c.id
+          LIMIT 1
+        `).bind(item.id, expires, item.product_id)
+      );
+    }
+  }
+
+  statements.push(
+    db.prepare(`
+      UPDATE gx_checkouts
+      SET total_cents = CASE
+        WHEN (
+          SELECT COUNT(*)
+          FROM gx_code_reservations r
+          JOIN gx_checkout_items i
+            ON i.id = r.item_id
+          WHERE i.checkout_id = ?
+        ) = ?
+        THEN total_cents
+        ELSE 0
+      END
+      WHERE id = ?
+    `).bind(orderId, p.items.length, orderId)
+  );
+
+  await db.batch(statements);
+
+  return out({
+    status: "reserved",
+    order_id: orderId,
+    token,
+    reference,
+    total_cents: total,
+    expires_at: expires,
+    clabe: env.SPEI_RECIPIENT_CLABE,
+    bank: "Spin by OXXO",
+    beneficiary: "GAMER X Pay",
+    items
+  });
+}
+
+async function validatePayment(env, order, p) {
+  const db = env.DB;
+
+  const headers = {
+    Authorization: "Bearer " + env.VERIKO_API_KEY,
+    Accept: "application/json",
+    "Content-Type": "application/json"
+  };
+
+  let vid = order.validation_id;
+
+  if (!vid) {
+    if (p.action !== "validate") {
+      return out({ status: "pending" });
+    }
+
+    if (order.expires_at <= Date.now() / 1000) {
+      return out({
+        status: "review",
+        error: "Reserva vencida. No transfieras."
+      }, 409);
+    }
+
+    const bank = String(p.bank || "").trim();
+
+    if (!/^[\p{L}\d .&-]{2,80}$/u.test(bank)) {
+      return out({ error: "Selecciona tu banco" }, 400);
+    }
+
+    const body = JSON.stringify({
+      send_date: paymentDate(order.created_at),
+      amount: order.total_cents / 100,
+      numeric_reference: String(order.reference),
+      sender_bank: bank,
+      beneficiary_account: env.SPEI_RECIPIENT_CLABE,
+      client_ref: order.id
+    });
+
+    const response = await fetch(
+      "https://api.veriko.mx/v1/validate?async=1",
+      {
+        method: "POST",
+        headers: {
+          ...headers,
+          "Idempotency-Key": order.id
+        },
+        redirect: "manual",
+        body
+      }
+    );
+
+    if (!response.ok) {
+      return out({
+        error: "No se pudo iniciar la validación"
+      }, 502);
+    }
+
+    const data = await response.json();
+
+    vid = data.data?.id ||
+          data.validation_id ||
+          data.data?.validation_id;
+
+    if (!/^[a-f0-9-]{36}$/i.test(vid || "")) {
+      return out({
+        error: "Validación no reconocida"
+      }, 502);
+    }
+
+    await db.prepare(`
+      UPDATE gx_checkouts
+      SET validation_id = ?
+      WHERE id = ?
+        AND validation_id IS NULL
+    `).bind(vid, order.id).run();
+
+    const current = await db.prepare(`
+      SELECT validation_id
+      FROM gx_checkouts
+      WHERE id = ?
+    `).bind(order.id).first();
+
+    vid = current.validation_id;
+  }
+
+  const response = await fetch(
+    "https://api.veriko.mx/v1/validations/" +
+    encodeURIComponent(vid),
+    { headers, redirect: "manual" }
+  );
+
+  if (!response.ok) {
+    return out({ status: "pending" }, 502);
+  }
+
+  const data = await response.json();
+  const a = data.data?.attributes;
+  const b = a?.banxico_result;
+  const q = a?.request_data;
+
+  if (a?.status !== "valid" ||
+      a?.banxico_status !== "valid") {
+    return out({
+      status: a?.status || "pending"
+    });
+  }
+
+  if (data.data.id !== vid ||
+      a.is_playground !== false ||
+      a.account_cross_checked !== true ||
+      q?.client_ref !== order.id ||
+      String(q?.numeric_reference) !==
+        String(order.reference) ||
+      String(b?.beneficiaryAccount) !==
+        env.SPEI_RECIPIENT_CLABE ||
+      Number(b?.amount) !==
+        order.total_cents / 100 ||
+      !b?.trackingKey ||
+      !b?.senderBank ||
+      !b?.operationDate ||
+      !b?.digitalSignature) {
+    return out({
+      status: "review",
+      error: "El pago requiere revisión"
+    }, 409);
+  }
+
+  // No entregar si la referencia y fecha del CEP
+  // no se pueden comprobar inequívocamente.
+  const cepReference =
+    b.numericReference ?? b.reference;
+
+  const cepDate = String(b.operationDate)
+    .replace(/-/g, "");
+
+  if (String(cepReference) !==
+        String(order.reference) ||
+      cepDate !== paymentDate(order.created_at)
+        .replace(/-/g, "")) {
+    return out({
+      status: "review",
+      error: "Referencia o fecha del CEP pendiente de revisión"
+    }, 409);
+  }
+
+  const identity = String(b.trackingKey)
+    .trim().toUpperCase();
+
+  await db.batch([
+    db.prepare(`
+      UPDATE gx_checkouts
+      SET status = 'verified',
+          transfer_identity = ?,
+          verified_at = unixepoch()
+      WHERE id = ?
+        AND status = 'pending'
+        AND validation_id = ?
+        AND NOT EXISTS (
+          SELECT 1 FROM gx_orders
+          WHERE UPPER(transfer_identity) = ?
+        )
+        AND NOT EXISTS (
+          SELECT 1
+          FROM gx_checkout_items i
+          WHERE i.checkout_id = gx_checkouts.id
+            AND i.quantity != (
+              SELECT COUNT(*)
+              FROM gx_code_reservations r
+              JOIN gx_codes c ON c.id = r.code_id
+              WHERE r.item_id = i.id
+                AND c.product_id = i.product_id
+                AND c.order_id IS NULL
+            )
+        )
+    `).bind(identity, order.id, vid, identity),
+
+    db.prepare(`
+      UPDATE gx_code_reservations
+      SET delivered_at = unixepoch()
+      WHERE delivered_at IS NULL
+        AND item_id IN (
+          SELECT i.id
+          FROM gx_checkout_items i
+          JOIN gx_checkouts o
+            ON o.id = i.checkout_id
+          WHERE o.id = ?
+            AND o.status = 'verified'
+        )
+    `).bind(order.id),
+
+    db.prepare(`
+      UPDATE gx_checkouts
+      SET status = 'delivered'
+      WHERE id = ?
+        AND status = 'verified'
+        AND NOT EXISTS (
+          SELECT 1
+          FROM gx_checkout_items i
+          WHERE i.checkout_id = gx_checkouts.id
+            AND i.quantity != (
+              SELECT COUNT(*)
+              FROM gx_code_reservations r
+              WHERE r.item_id = i.id
+                AND r.delivered_at IS NOT NULL
+            )
+        )
+    `).bind(order.id)
+  ]);
+
+  const done = await db.prepare(`
+    SELECT *
+    FROM gx_checkouts
+    WHERE id = ?
+  `).bind(order.id).first();
+
+  if (done.status === "delivered") {
+    return receipt(env, done);
+  }
+
+  return out({
+    status: "review",
+    error: "Pago pendiente de entrega"
+  }, 409);
+}
+
+export async function onRequestPost({ request, env }) {
+  try {
+    if (request.headers.get("Origin") !==
+        new URL(request.url).origin) {
+      return out({ error: "Origen inválido" }, 403);
+    }
+
+    if (!env.DB ||
+        !env.VERIKO_API_KEY ||
+        !env.CATALOG_TOKEN ||
+        !/^\d{18}$/.test(
+          env.SPEI_RECIPIENT_CLABE || ""
+        )) {
+      return out({
+        error: "Configuración incompleta"
+      }, 503);
+    }
+
+    const p = await request.json();
+
+    // Bloqueo de seguridad hasta completar
+    // las pruebas y controles de producción.
+    if (env.PUBLIC_CHECKOUT_ENABLED !== "true") {
+      return out({
+        error: "Checkout en preparación"
+      }, 503);
+    }
+
+    if (p.action === "create") {
+      return createOrder(env, p);
+    }
+
+    if (!["validate", "status"].includes(p.action)) {
+      return out({ error: "Acción inválida" }, 400);
+    }
+
+    if (typeof p.token !== "string" ||
+        p.token.length !== 72) {
+      return out({ error: "Pedido inválido" }, 401);
+    }
+
+    const tokenHash = await hash(p.token);
+
+    const order = await env.DB.prepare(`
+      SELECT *
+      FROM gx_checkouts
+      WHERE id = ?
+        AND token_hash = ?
+    `).bind(
+      String(p.order_id || ""),
+      tokenHash
+    ).first();
+
+    if (!order) {
+      return out({ error: "Pedido no encontrado" }, 404);
+    }
+
+    if (order.status === "delivered") {
+      return receipt(env, order);
+    }
+
+    if (order.status !== "pending") {
+      return out({ status: order.status });
+    }
+
+    return validatePayment(env, order, p);
+
+  } catch (error) {
+    console.warn("GX checkout:", error.name);
+
+    return out({
+      error: "No se pudo completar la operación. Conserva tu pedido."
+    }, 503);
+  }
+}

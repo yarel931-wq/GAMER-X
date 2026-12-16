@@ -25,7 +25,14 @@ const statements=[];
 for(const c of p.codes){const code=c.trim(),uid=crypto.randomUUID(),iv=crypto.getRandomValues(new Uint8Array(12));const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:enc.encode(id+":"+uid)},aes,enc.encode(code));const fingerprint=b64(await crypto.subtle.sign("HMAC",mac,enc.encode(code.toUpperCase())));statements.push(env.DB.prepare("INSERT INTO gx_codes(id,product_id,encrypted_code,code_fingerprint) VALUES(?,?,?,?) ON CONFLICT(code_fingerprint) DO NOTHING").bind(uid,id,"v1:"+b64(iv)+":"+b64(cipher),fingerprint));}
 const results=await env.DB.batch(statements);added=results.reduce((n,r)=>n+(r.meta?.changes||0),0);
 }else if(p.action!=="stock")return out({error:"Acción inválida"},400);
-const stock=await env.DB.prepare("SELECT COUNT(*) AS total,COUNT(CASE WHEN order_id IS NULL THEN 1 END) AS available FROM gx_codes WHERE product_id=?").bind(id).first();
-return out({added,available:stock.available,sold:stock.total-stock.available});
+const stock=await env.DB.prepare(`
+SELECT COUNT(*) AS total,
+COUNT(CASE WHEN c.order_id IS NULL AND r.code_id IS NULL THEN 1 END) AS available,
+COUNT(CASE WHEN c.order_id IS NOT NULL OR r.delivered_at IS NOT NULL THEN 1 END) AS sold,
+COUNT(CASE WHEN c.order_id IS NULL AND r.code_id IS NOT NULL AND r.delivered_at IS NULL THEN 1 END) AS reserved
+FROM gx_codes c LEFT JOIN gx_code_reservations r ON r.code_id=c.id
+WHERE c.product_id=?
+`).bind(id).first();
+return out({added,available:stock.available,sold:stock.sold,reserved:stock.reserved});
 }catch{return out({error:"No se pudo gestionar el inventario"},500);}
 }

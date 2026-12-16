@@ -22,6 +22,7 @@ env.DB.prepare("INSERT INTO products(name,description,category,platform,price_ce
 env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,10000 FROM products WHERE name=? AND price_cents=7500 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("Tarjeta de PlayStation de 100 pesos","ps100-mx-v1"),
 env.DB.prepare("UPDATE products SET description=? WHERE name=? AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("Código región México.","Xbox Game Pass Essential – 1 mes","ps100-mx-v1"),
 env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind("ps100-mx-v1")]);
+await env.DB.batch([env.DB.prepare("UPDATE products SET image_url=? WHERE name=? AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=products.id) AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("https://gamer-x.pages.dev/file_00000000a9b081f598f0b0ef86a4fca9.png","Tarjeta de PlayStation de 100 pesos","ps100-cover-v1"),env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind("ps100-cover-v1")]);
 const r=await env.DB.prepare('SELECT p.*, (SELECT original_price_cents FROM gx_product_offers WHERE product_id=p.id) AS original_price_cents, COALESCE(s.available_codes,0) AS available_codes FROM products p LEFT JOIN gx_public_stock s ON s.product_id=p.id WHERE NOT EXISTS (SELECT 1 FROM gx_archived_products a WHERE a.product_id=p.id) ORDER BY p.featured DESC,p.id DESC').all();
 if(env.PUBLIC_CHECKOUT_ENABLED==="true"){
 let open=false;

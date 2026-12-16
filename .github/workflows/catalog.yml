@@ -48,6 +48,16 @@ jobs:
               matches=[p for p in products() if p['name']==command['name']]
               if len(matches)!=1: raise SystemExit('Product missing or ambiguous; no changes')
               command={'action':'edit','id':matches[0]['id'],'product':command['product']}
+          if command.get('official_epic_page'):
+              import re,html
+              page=command.pop('official_epic_page')
+              req=urllib.request.Request(page,headers={'User-Agent':'Mozilla/5.0'})
+              with urllib.request.urlopen(req,timeout=30) as response: markup=response.read().decode()
+              tags=re.findall(r'<meta\b[^>]+>',markup,re.I)
+              candidates=[re.search(r'content="([^"]+)"',t) for t in tags if re.search(r'(?:property|name)="og:image"',t)]
+              urls=[html.unescape(m.group(1)) for m in candidates if m]
+              if not urls or not urls[0].startswith('https://'): raise SystemExit('Official artwork unavailable')
+              command['product']['image_url']=urls[0]
           if command.get('official_xbox_id'):
               pid=command.pop('official_xbox_id')
               with urllib.request.urlopen('https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds='+pid+'&market=MX&languages=es-MX,en-US',timeout=25) as response:

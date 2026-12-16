@@ -614,14 +614,25 @@ export async function onRequestPost({ request, env }) {
         return out({ error: "Checkout en preparación" }, 503);
       }
       if (p.action === "create") {
-        if (!Array.isArray(p.items) || p.items.length !== 1) {
-          return out({ error: "Prueba limitada a una unidad" }, 400);
+        if (!Array.isArray(p.items) || p.items.length < 1 || p.items.length > 2 || !p.items.every(id => Number(id) === Number(p.items[0]))) {
+          return out({ error: "Prueba limitada a dos unidades del mismo producto" }, 400);
         }
         const test = await env.DB.prepare(
           "SELECT id FROM products WHERE id = ? AND name = 'Prueba' AND price_cents = 100 AND available = 1"
         ).bind(Number(p.items[0])).first();
         if (!test) return out({ error: "Producto de prueba inválido" }, 400);
       }
+    }
+
+    if (p.action === "quota") {
+      const secret = env.CHECKOUT_TEST_KEY;
+      const supplied = request.headers.get("X-Checkout-Test-Key") || "";
+      if (typeof secret !== "string" || secret.length < 32 || !supplied || supplied.length > 256 ||
+          !crypto.subtle.timingSafeEqual(enc.encode(await hash(secret)), enc.encode(await hash(supplied)))) {
+        return out({error:"No autorizado"},403);
+      }
+      const remaining = await quotaAvailable(env);
+      return out({status:remaining === null ? "unavailable" : "ok", remaining}, remaining === null ? 503 : 200);
     }
 
     if (p.action === "create") {

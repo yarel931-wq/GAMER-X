@@ -10,12 +10,10 @@ const clabe=env.SPEI_RECIPIENT_CLABE;if(!/^\d{18}$/.test(clabe||"")||!env.VERIKO
 const db=env.DB;
 const product=await db.prepare("SELECT id,name FROM products WHERE name='Prueba' AND price_cents=100 AND platform='Xbox'").first();if(!product)return out({error:'Producto Prueba no encontrado'},503);
 async function deliver(o){const c=await db.prepare('SELECT * FROM gx_codes WHERE order_id=? AND product_id=?').bind(o.id,product.id).first();if(!c)return out({status:'review',reason:'Pago registrado; inventario pendiente'});const base=await crypto.subtle.importKey('raw',enc.encode(env.CATALOG_TOKEN),'HKDF',false,['deriveKey']);const aes=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc.encode('GAMER-X-inventory-v1'),info:enc.encode('encryption')},base,{name:'AES-GCM',length:256},false,['decrypt']);const [v,iv,cipher]=c.encrypted_code.split(':');if(v!=='v1')throw Error();const bytes=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));const code=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv),additionalData:enc.encode(product.id+':'+c.id)},aes,bytes(cipher)));return out({status:'delivered',code});}
-if(p.action==="create"){return out({error:"Pagos suspendidos. No realices transferencias."},503);
-
-await db.prepare("INSERT OR IGNORE INTO gx_customers(id,email,display_name) VALUES ('gx-private-trial','trial@invalid.example','Prueba privada')").run();
-let o=await db.prepare("SELECT * FROM gx_orders WHERE customer_id='gx-private-trial' AND product_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1").bind(product.id).first();
-if(!o){if(!await db.prepare('SELECT id FROM gx_codes WHERE product_id=? AND order_id IS NULL LIMIT 1').bind(product.id).first())return out({error:'Sin códigos disponibles'},409);const id=crypto.randomUUID();const ref=1000000+crypto.getRandomValues(new Uint32Array(1))[0]%9000000;await db.prepare("INSERT INTO gx_orders(id,customer_id,product_id,product_name,amount_cents,reference,recipient_account) VALUES (?,'gx-private-trial',?,'Prueba',100,?,?)").bind(id,product.id,ref,clabe).run();o=await db.prepare("SELECT * FROM gx_orders WHERE id=?").bind(id).first();}
-return out({id:o.id,reference:o.reference,clabe:o.recipient_account,amount:1,status:o.status});
+if(p.action==="create")return out({error:"Nuevos pagos suspendidos"},503);
+if(p.action==="recover"){
+const old=await db.prepare("SELECT id,reference,status FROM gx_orders WHERE customer_id='gx-private-trial' AND product_id=? AND reference=?").bind(product.id,Number(p.reference)).first();
+return old?out(old):out({error:"Pedido no encontrado"},404);
 }
 const o=await db.prepare("SELECT * FROM gx_orders WHERE id=? AND customer_id='gx-private-trial' AND product_id=?").bind(String(p.id||""),product.id).first();if(!o)return out({error:"Pedido inexistente"},404);
 if(o.status==="delivered")return deliver(o);
@@ -26,8 +24,8 @@ if(!vid){
 if(p.action!=="validate")return out({status:"pending"});
 const tracking=String(p.tracking||"").trim();
 const bank=String(p.bank||"").trim();if(!tracking&&!/^[\p{L}\d .&-]{2,80}$/u.test(bank))return out({error:"Banco inválido"},400);if(tracking&&!/^[A-Za-z0-9-]{6,80}$/.test(tracking))return out({error:"Clave de rastreo inválida"},400);
-const d=date();if(date()!==new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Mexico_City",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(o.created_at*1000)))return out({error:"Pedido de otro día; requiere revisión"},409);
-await db.prepare("UPDATE gx_orders SET sender_bank=? WHERE id=? AND sender_bank IS NULL").bind(bank,o.id).run();
+const d=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Mexico_City",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(o.created_at*1000));
+await db.prepare("UPDATE gx_orders SET sender_bank=? WHERE id=? AND validation_id IS NULL").bind(bank,o.id).run();
 const locked=await db.prepare("SELECT sender_bank FROM gx_orders WHERE id=?").bind(o.id).first();if(locked.sender_bank!==bank)return out({error:"Banco ya fijado para este pedido"},409);
 const r=await fetch("https://api.veriko.mx/v1/validate?async=1",{method:"POST",headers:{...headers,"Idempotency-Key":o.id},redirect:"error",body:JSON.stringify({send_date:d,amount:1,...(tracking?{tracking_key:tracking}:{numeric_reference:String(o.reference)}),...(bank?{sender_bank:bank}:{}),beneficiary_account:o.recipient_account,client_ref:o.id,retry_policy:{enabled:true,max_retries:1,interval_seconds:300}})});
 if(!r.ok)return out({error:"Veriko rechazó la solicitud",provider_status:r.status},502);

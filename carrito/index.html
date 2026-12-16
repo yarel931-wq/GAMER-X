@@ -120,7 +120,7 @@ alt="GAMER X">
 <a href="/">← Catálogo</a>
 </header>
 
-<h1>Mi carrito</h1><section id="recover" hidden><h2>Recuperar mis compras</h2><p>Pedidos guardados en este navegador. Si ya pagaste, no repitas la transferencia.</p><div id="savedOrders"></div></section>
+<h1>Mi carrito</h1><section id="recover" hidden><h2>Recuperar mis compras</h2><p>Pedidos guardados en este navegador. Cada compra entregada permanece disponible durante una hora desde su entrega. Descarga el comprobante y copia tus códigos antes de que termine el plazo. Si ya pagaste, no repitas la transferencia.</p><div id="savedOrders"></div></section>
 
 <div id="items">Cargando...</div>
 
@@ -140,7 +140,7 @@ Seguir comprando
 
 <script>
 let cart = [];
-try{const saved=JSON.parse(localStorage.getItem("gxOrders")||"{}");const list=document.getElementById("savedOrders");for(const o of Object.values(saved).sort((a,b)=>b.expires_at-a.expires_at)){if(!o.order_id||!o.token)continue;const a=document.createElement("a");a.className="continue";a.href="/pay/?pedido="+encodeURIComponent(o.order_id);a.textContent="Pedido "+o.reference+" · $"+(o.total_cents/100).toFixed(2)+" MXN · "+new Date(o.expires_at*1000).toLocaleString("es-MX");list.append(a)}document.getElementById("recover").hidden=!list.children.length}catch{}
+try{const saved=JSON.parse(localStorage.getItem("gxOrders")||"{}");const list=document.getElementById("savedOrders");for(const o of Object.values(saved).sort((a,b)=>b.expires_at-a.expires_at)){if(!o.order_id||!o.token||o.receipt_expires_at&&Date.now()/1000>=o.receipt_expires_at)continue;const a=document.createElement("a");a.className="continue";a.href="/pay/?pedido="+encodeURIComponent(o.order_id);a.textContent="Pedido "+o.reference+" · $"+(o.total_cents/100).toFixed(2)+" MXN · "+new Date(o.expires_at*1000).toLocaleString("es-MX");list.append(a)}document.getElementById("recover").hidden=!list.children.length}catch{}
 if (new URLSearchParams(location.search).get("prueba") === "1") {
   const key = prompt("Clave privada de prueba");
   if (key) sessionStorage.setItem("gxTestKey", key);

@@ -45,6 +45,11 @@ env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bin
 await env.DB.batch([
 env.DB.prepare("UPDATE products SET image_url=? WHERE name=? AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=products.id) AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("https://gamer-x.pages.dev/ES-MX_24BR_IntrepidEnginesPack_StoreArt_EGS_1200x1600_1200x1600-3192d9b1d95bc2a4a922ef5fdc655765.jpeg","Fortnite – Paquete Motores intrépidos","engines-cover-upload-v2"),
 env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) SELECT ? WHERE EXISTS (SELECT 1 FROM products WHERE name=? AND image_url=?)").bind("engines-cover-upload-v2","Fortnite – Paquete Motores intrépidos","https://gamer-x.pages.dev/ES-MX_24BR_IntrepidEnginesPack_StoreArt_EGS_1200x1600_1200x1600-3192d9b1d95bc2a4a922ef5fdc655765.jpeg")]);
+const reTripleMigration="resident-evil-triple-mx-v1";
+await env.DB.batch([
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=?)").bind("Resident Evil Pack Triple","Código región MX.","Videojuegos","Xbox",18000,"https://store-images.s-microsoft.com/image/apps.18974.70908669109185541.6abc8ced-1772-4025-845a-9015e3306548.1cf5df6c-ed62-48a5-ac39-9145ac226542?format=jpg&h=720&w=720",1,0,reTripleMigration,"Resident Evil Pack Triple"),
+env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,25000 FROM products WHERE name=? AND price_cents=18000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("Resident Evil Pack Triple",reTripleMigration),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(reTripleMigration)]);
 const magmaMigration="magma-masters-ar-20261217";
 if(!await env.DB.prepare("SELECT id FROM gx_catalog_migrations WHERE id=?").bind(magmaMigration).first()){
 await env.DB.batch([

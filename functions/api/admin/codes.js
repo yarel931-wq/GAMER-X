@@ -1,3 +1,4 @@
+import {sessionValid} from "../../../lib/admin-session.js";
 const enc=new TextEncoder();
 const out=(v,status=200)=>Response.json(v,{status,headers:{"Cache-Control":"no-store"}});
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
@@ -7,11 +8,11 @@ if(request.headers.get("Origin")!==new URL(request.url).origin)return out({error
 if(!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<20||!env.CATALOG_TOKEN||env.CATALOG_TOKEN.length<32)return out({error:"Configuración incompleta"},503);
 if(!/^application\/json(?:;|$)/i.test(request.headers.get("Content-Type")||""))return out({error:"Formato inválido"},415);
 const raw=await request.text();if(raw.length>40000)return out({error:"Solicitud demasiado grande"},413);
-const p=JSON.parse(raw);if(typeof p.password!=="string"||p.password.length>512)return out({error:"Acceso denegado"},401);
+const p=JSON.parse(raw);if(!await sessionValid(request,env)){if(typeof p.password!=="string"||p.password.length>512)return out({error:"Acceso denegado"},401);
 const key=await crypto.subtle.importKey("raw",enc.encode(env.ADMIN_PASSWORD),{name:"HMAC",hash:"SHA-256"},false,["verify"]);
 const candidate=await crypto.subtle.importKey("raw",enc.encode(p.password||" "),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
 const msg=enc.encode("gx-inventory-admin");
-if(!await crypto.subtle.verify("HMAC",key,await crypto.subtle.sign("HMAC",candidate,msg),msg))return out({error:"Acceso denegado"},401);
+if(!await crypto.subtle.verify("HMAC",key,await crypto.subtle.sign("HMAC",candidate,msg),msg))return out({error:"Acceso denegado"},401);}
 const id=Number(p.product_id);if(!Number.isSafeInteger(id)||id<1)return out({error:"Producto inválido"},400);
 if(!await env.DB.prepare("SELECT id FROM products WHERE id=?").bind(id).first())return out({error:"Producto inexistente"},404);
 // Release expired unpaid reservations before inventory reads or changes.

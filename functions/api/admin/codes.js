@@ -36,10 +36,10 @@ if(typeof p.code_id!=="string"||!p.code_id)return out({error:"Código inválido"
 const removed=await env.DB.prepare("DELETE FROM gx_codes WHERE id=? AND product_id=? AND order_id IS NULL AND NOT EXISTS (SELECT 1 FROM gx_code_reservations WHERE code_id=gx_codes.id)").bind(p.code_id,id).run();
 if(!removed.meta?.changes)return out({error:"No se puede eliminar un código reservado o entregado"},409);
 }else if(p.action!=="stock")return out({error:"Acción inválida"},400);
-const stock=await env.DB.prepare(`
+await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_wallet_delivery(code_id TEXT PRIMARY KEY,purchase_id TEXT NOT NULL,product_id INTEGER NOT NULL,product_name TEXT NOT NULL,unit_price INTEGER NOT NULL,encrypted_code TEXT NOT NULL)").run();const stock=await env.DB.prepare(`
 SELECT COUNT(*) AS total,
-COUNT(CASE WHEN c.order_id IS NULL AND r.code_id IS NULL THEN 1 END) AS available,
-COUNT(CASE WHEN c.order_id IS NOT NULL OR r.delivered_at IS NOT NULL THEN 1 END) AS sold,
+COUNT(CASE WHEN c.order_id IS NULL AND r.code_id IS NULL AND NOT EXISTS(SELECT 1 FROM gx_wallet_delivery d WHERE d.code_id=c.id) THEN 1 END) AS available,
+COUNT(CASE WHEN c.order_id IS NOT NULL OR r.delivered_at IS NOT NULL OR EXISTS(SELECT 1 FROM gx_wallet_delivery d WHERE d.code_id=c.id) THEN 1 END) AS sold,
 COUNT(CASE WHEN c.order_id IS NULL AND r.code_id IS NOT NULL AND r.delivered_at IS NULL THEN 1 END) AS reserved
 FROM gx_codes c LEFT JOIN gx_code_reservations r ON r.code_id=c.id
 WHERE c.product_id=?

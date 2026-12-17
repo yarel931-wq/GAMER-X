@@ -50,6 +50,11 @@ await env.DB.batch([
 env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=?)").bind("Resident Evil Pack Triple","Código región MX.","Videojuegos","Xbox",18000,"https://store-images.s-microsoft.com/image/apps.18974.70908669109185541.6abc8ced-1772-4025-845a-9015e3306548.1cf5df6c-ed62-48a5-ac39-9145ac226542?format=jpg&h=720&w=720",1,0,reTripleMigration,"Resident Evil Pack Triple"),
 env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,25000 FROM products WHERE name=? AND price_cents=18000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("Resident Evil Pack Triple",reTripleMigration),
 env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(reTripleMigration)]);
+const lnMigration="little-nightmares-ar-v1";
+await env.DB.batch([
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=?)").bind("Little Nightmares","Código región Argentina.","Videojuegos","Xbox",5000,"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/424840/library_600x900.jpg",1,0,lnMigration,"Little Nightmares"),
+env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,10000 FROM products WHERE name=? AND price_cents=5000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("Little Nightmares",lnMigration),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(lnMigration)]);
 const magmaMigration="magma-masters-ar-20261217";
 if(!await env.DB.prepare("SELECT id FROM gx_catalog_migrations WHERE id=?").bind(magmaMigration).first()){
 await env.DB.batch([

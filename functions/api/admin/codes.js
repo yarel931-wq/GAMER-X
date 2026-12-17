@@ -14,6 +14,12 @@ const msg=enc.encode("gx-inventory-admin");
 if(!await crypto.subtle.verify("HMAC",key,await crypto.subtle.sign("HMAC",candidate,msg),msg))return out({error:"Acceso denegado"},401);
 const id=Number(p.product_id);if(!Number.isSafeInteger(id)||id<1)return out({error:"Producto inválido"},400);
 if(!await env.DB.prepare("SELECT id FROM products WHERE id=?").bind(id).first())return out({error:"Producto inexistente"},404);
+// Release expired unpaid reservations before inventory reads or changes.
+await env.DB.prepare(`DELETE FROM gx_code_reservations
+WHERE expires_at <= unixepoch() AND delivered_at IS NULL
+AND code_id IN (SELECT id FROM gx_codes WHERE order_id IS NULL)
+AND item_id IN (SELECT i.id FROM gx_checkout_items i JOIN gx_checkouts o ON o.id=i.checkout_id
+WHERE o.status='pending' AND o.expires_at<=unixepoch() AND o.validation_id IS NULL)`).run();
 let added=0;
 if(p.action==="add"){
 if(!Array.isArray(p.codes)||p.codes.length<1||p.codes.length>100||p.codes.some(c=>typeof c!=="string"||!c.trim()||c.trim().length>256||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(c.trim())))return out({error:"Introduce entre 1 y 100 códigos válidos"},400);

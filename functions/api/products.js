@@ -105,6 +105,13 @@ const msg=enc.encode('gamer-x-admin');const sig=await crypto.subtle.sign('HMAC',
 if(!await crypto.subtle.verify('HMAC',key,sig,msg))return out({error:'Contraseña incorrecta'},401);
 if(p.action==='login')return sessionLogin(request,env);}
 if(p.action==='delete'){const id=Number(p.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'Producto inválido'},400);await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();const existing=await env.DB.prepare('SELECT id FROM products WHERE id=?').bind(id).first();if(!existing)return out({error:'Producto no encontrado'},404);await env.DB.batch([env.DB.prepare('UPDATE products SET available=0,featured=0 WHERE id=?').bind(id),env.DB.prepare('INSERT OR IGNORE INTO gx_archived_products(product_id) VALUES (?)').bind(id)]);return out({ok:true});}
+if(p.action==='setAvailability'){
+const id=Number(p.id);if(!Number.isSafeInteger(id)||id<1||typeof p.available!=='boolean')return out({error:'Datos inválidos'},400);
+await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
+const result=await env.DB.prepare('UPDATE products SET available=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=?)').bind(p.available?1:0,id,id).run();
+if(!result.meta?.changes)return out({error:'Producto no encontrado o retirado'},404);
+return out({ok:true,available:p.available});
+}
 if(p.action!=='save')return out({error:'Acción inválida'},400);
 const name=String(p.name||'').trim(),price=p.price_cents===null?null:Number(p.price_cents),img=String(p.image_url||'');
 if(!name||name.length>200||price!==null&&(!Number.isSafeInteger(price)||price<0)||img&&!(/^https:\/\//i.test(img)&&img.length<=2000||/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(img)&&img.length<=160000))return out({error:'Datos inválidos'},400);

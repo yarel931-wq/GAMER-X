@@ -3,7 +3,7 @@ export async function onRequest({request,env}) {
 const headers={'Content-Type':'application/json','Cache-Control':'no-store'};
 const out=(v,status=200)=>new Response(JSON.stringify(v),{status,headers});
 try {
-if(request.method==='GET') {
+if(request.method==='GET') {await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_wallet_delivery(code_id TEXT PRIMARY KEY,purchase_id TEXT NOT NULL,product_id INTEGER NOT NULL,product_name TEXT NOT NULL,unit_price INTEGER NOT NULL,encrypted_code TEXT NOT NULL)").run();
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_product_offers (product_id INTEGER PRIMARY KEY, original_price_cents INTEGER NOT NULL)").run();
 await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_catalog_migrations (id TEXT PRIMARY KEY)").run();
@@ -133,7 +133,7 @@ await env.DB.batch([env.DB.prepare("UPDATE products SET available=0 WHERE name=?
 await env.DB.batch([
 env.DB.prepare("UPDATE products SET category=? WHERE lower(name) LIKE '%fortnite%' AND lower(name) NOT LIKE '%tarjeta%regalo%' AND lower(name) NOT LIKE '%monedas%' AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=products.id) AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("Complemento Digital","fortnite-addons-category-v2"),
 env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind("fortnite-addons-category-v2")]);
-const r=await env.DB.prepare('SELECT p.*, (SELECT original_price_cents FROM gx_product_offers WHERE product_id=p.id) AS original_price_cents, COALESCE(s.available_codes,0) AS available_codes FROM products p LEFT JOIN gx_public_stock s ON s.product_id=p.id WHERE NOT EXISTS (SELECT 1 FROM gx_archived_products a WHERE a.product_id=p.id) ORDER BY p.featured DESC,p.id DESC').all();
+const r=await env.DB.prepare('SELECT p.*, (SELECT original_price_cents FROM gx_product_offers WHERE product_id=p.id) AS original_price_cents, MAX(0,COALESCE(s.available_codes,0)-(SELECT COUNT(*) FROM gx_wallet_delivery d WHERE d.product_id=p.id)) AS available_codes FROM products p LEFT JOIN gx_public_stock s ON s.product_id=p.id WHERE NOT EXISTS (SELECT 1 FROM gx_archived_products a WHERE a.product_id=p.id) ORDER BY p.featured DESC,p.id DESC').all();
 if(env.PUBLIC_CHECKOUT_ENABLED==="true"){
 let open=false;
 try{const response=await fetch("https://api.veriko.mx/v1/usage/summary",{headers:{Authorization:"Bearer "+env.VERIKO_API_KEY,Accept:"application/json"},redirect:"manual"});if(response.ok){const body=await response.json();const q=body.data?.attributes??body.data??body;open=Number.isSafeInteger(q.remaining)&&Number.isSafeInteger(q.limit)&&Number.isSafeInteger(q.used)&&q.remaining>0&&q.remaining===Math.max(0,q.limit-q.used);}}catch{}

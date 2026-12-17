@@ -1,3 +1,4 @@
+import {sessionValid,sessionLogin,sessionLogout} from "../../lib/admin-session.js";
 export async function onRequest({request,env}) {
 const headers={'Content-Type':'application/json','Cache-Control':'no-store'};
 const out=(v,status=200)=>new Response(JSON.stringify(v),{status,headers});
@@ -91,11 +92,11 @@ let size=0;const chunks=[];while(true){const {done,value}=await reader.read();if
 const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
 let p;try{p=JSON.parse(new TextDecoder().decode(bytes));}catch{return out({error:'Invalid JSON'},400);}
 if(!p||typeof p!=='object'||Array.isArray(p))return out({error:'Invalid body'},400);
-const enc=new TextEncoder();const key=await crypto.subtle.importKey('raw',enc.encode(env.ADMIN_PASSWORD),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
+if(p.action==='logout')return sessionLogout(request,env);if(p.action==='session')return await sessionValid(request,env)?out({ok:true}):out({error:'Sesión vencida'},401);if(p.action==='login'||!await sessionValid(request,env)){const enc=new TextEncoder();const key=await crypto.subtle.importKey('raw',enc.encode(env.ADMIN_PASSWORD),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
 const candidate=await crypto.subtle.importKey('raw',enc.encode(String(p.password||' ')),{name:'HMAC',hash:'SHA-256'},false,['sign']);
 const msg=enc.encode('gamer-x-admin');const sig=await crypto.subtle.sign('HMAC',candidate,msg);
 if(!await crypto.subtle.verify('HMAC',key,sig,msg))return out({error:'Contraseña incorrecta'},401);
-if(p.action==='login')return out({ok:true});
+if(p.action==='login')return sessionLogin(request,env);}
 if(p.action==='delete'){const id=Number(p.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'Producto inválido'},400);await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();const existing=await env.DB.prepare('SELECT id FROM products WHERE id=?').bind(id).first();if(!existing)return out({error:'Producto no encontrado'},404);await env.DB.batch([env.DB.prepare('UPDATE products SET available=0,featured=0 WHERE id=?').bind(id),env.DB.prepare('INSERT OR IGNORE INTO gx_archived_products(product_id) VALUES (?)').bind(id)]);return out({ok:true});}
 if(p.action!=='save')return out({error:'Acción inválida'},400);
 const name=String(p.name||'').trim(),price=p.price_cents===null?null:Number(p.price_cents),img=String(p.image_url||'');

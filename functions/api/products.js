@@ -31,9 +31,12 @@ env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_pric
 env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(agencyMigration)]);
 const summerMigration="summer-legends-tr-v1";
 await env.DB.batch([
-env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=?)").bind("Fortnite – Paquete de leyendas de verano","Código región Turquía.","Videojuegos","Xbox",20000,"https://cdn1.epicgames.com/offer/fn/ES-MX_FNECO_30-10_SummerLegendsPack_EGS_1200x1600_1200x1600-2d4751286cac9049df7cf8c1fe7b850e",1,0,summerMigration,"Fortnite – Paquete de leyendas de verano"),
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=?)").bind("Fortnite – Paquete de leyendas de verano","Código región Turquía.","Videojuegos","Xbox",20000,"https://gamer-x.pages.dev/images%20-%202026-12-17T172703.173.jpeg",1,0,summerMigration,"Fortnite – Paquete de leyendas de verano"),
 env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,30000 FROM products WHERE name=? AND price_cents=20000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("Fortnite – Paquete de leyendas de verano",summerMigration),
 env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(summerMigration)]);
+await env.DB.batch([
+env.DB.prepare("UPDATE products SET image_url=? WHERE name=? AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=products.id) AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("https://gamer-x.pages.dev/images%20-%202026-12-17T172703.173.jpeg","Fortnite – Paquete de leyendas de verano","summer-cover-upload-v2"),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) SELECT ? WHERE EXISTS (SELECT 1 FROM products WHERE name=? AND image_url=?)").bind("summer-cover-upload-v2","Fortnite – Paquete de leyendas de verano","https://gamer-x.pages.dev/images%20-%202026-12-17T172703.173.jpeg")]);
 const magmaMigration="magma-masters-ar-20261217";
 if(!await env.DB.prepare("SELECT id FROM gx_catalog_migrations WHERE id=?").bind(magmaMigration).first()){
 await env.DB.batch([

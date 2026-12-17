@@ -7,6 +7,13 @@ if(request.method==='GET') {
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_product_offers (product_id INTEGER PRIMARY KEY, original_price_cents INTEGER NOT NULL)").run();
 await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_catalog_migrations (id TEXT PRIMARY KEY)").run();
+const magmaMigration="magma-masters-ar-20261217";
+if(!await env.DB.prepare("SELECT id FROM gx_catalog_migrations WHERE id=?").bind(magmaMigration).first()){
+await env.DB.batch([
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=?)").bind("Fortnite – Paquete Maestros del magma","Código región Argentina.","Complementos","Xbox",15000,"https://cdn1.epicgames.com/offer/fn/ES-MX_FNECO_30-10_SummerLegendsPack_EGS_1200x1600_1200x1600-2d4751286cac9049df7cf8c1fe7b850e",1,0,magmaMigration,"Fortnite – Paquete Maestros del magma"),
+env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,20000 FROM products WHERE name=?").bind("Fortnite – Paquete Maestros del magma"),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(magmaMigration)
+]);}
 const migration="essential-mx-1m-20261216";
 if(!await env.DB.prepare("SELECT id FROM gx_catalog_migrations WHERE id=?").bind(migration).first()){
 await env.DB.batch([

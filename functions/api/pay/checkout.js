@@ -623,6 +623,8 @@ export async function onRequestPost({ request, env }) {
     }
 
     const p = await request.json();
+    // Catalog-only mode: preserve existing orders, but reject new purchases.
+    if (p.action === "create") return out({error:"Compras en línea suspendidas. Consulta por WhatsApp."},503);
 
     // Bloqueo de seguridad hasta completar
     // las pruebas y controles de producción.

@@ -15,6 +15,8 @@ db.prepare("CREATE TABLE IF NOT EXISTS gx_wallet_clients (id TEXT PRIMARY KEY,sa
 db.prepare("CREATE TABLE IF NOT EXISTS gx_wallet_sessions (token TEXT PRIMARY KEY,client_id TEXT NOT NULL,expires INTEGER NOT NULL)"),
 db.prepare("CREATE TABLE IF NOT EXISTS gx_wallet_moves (seq INTEGER PRIMARY KEY AUTOINCREMENT,id TEXT UNIQUE NOT NULL,client_id TEXT NOT NULL,kind TEXT NOT NULL,amount INTEGER NOT NULL,bonus INTEGER NOT NULL,created INTEGER NOT NULL DEFAULT (unixepoch()))"),
 db.prepare("CREATE INDEX IF NOT EXISTS gx_wallet_moves_client ON gx_wallet_moves(client_id,seq)"),
+db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS gx_wallet_recovery_unique ON gx_wallet_clients(recovery_hash)"),
+db.prepare("CREATE TRIGGER IF NOT EXISTS gx_wallet_credit_client_guard BEFORE INSERT ON gx_wallet_moves WHEN NOT EXISTS (SELECT 1 FROM gx_wallet_clients WHERE id=NEW.client_id) BEGIN SELECT RAISE(ABORT,\'Cliente inexistente\'); END"),
 db.prepare("CREATE TABLE IF NOT EXISTS gx_wallet_names (username TEXT PRIMARY KEY COLLATE NOCASE,client_id TEXT UNIQUE NOT NULL)"),
 db.prepare("CREATE TABLE IF NOT EXISTS gx_wallet_attempts (key TEXT PRIMARY KEY,n INTEGER NOT NULL,until INTEGER NOT NULL)")]);
 const admin=await sessionValid(request,env),t=token(request),th=t?await hash(t):null;

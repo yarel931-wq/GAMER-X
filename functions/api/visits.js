@@ -1,3 +1,4 @@
+import {sessionValid} from "../../lib/admin-session.js";
 const out=(v,status=200)=>Response.json(v,{status,headers:{"Cache-Control":"no-store"}});
 export async function onRequestPost({request,env}){
 try{
@@ -6,7 +7,7 @@ const raw=await request.text();if(raw.length>2048)return out({},413);
 const p=JSON.parse(raw);
 const day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 if(p.action==="report"){
-if(!env.ADMIN_PASSWORD||typeof p.password!=="string"||p.password!==env.ADMIN_PASSWORD)return out({},401);
+if(!await sessionValid(request,env)&&(!env.ADMIN_PASSWORD||typeof p.password!=="string"||p.password!==env.ADMIN_PASSWORD))return out({},401);
 }
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_daily_visits(day TEXT NOT NULL, visitor TEXT NOT NULL, country TEXT NOT NULL, region TEXT NOT NULL, city TEXT NOT NULL, PRIMARY KEY(day,visitor))").run();
 if(p.action==="report"){

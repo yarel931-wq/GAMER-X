@@ -14,9 +14,12 @@ env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_pric
 env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(ps200Migration)]);
 const polarMigration="polar-legends-mx-v1";
 await env.DB.batch([
-env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=?)").bind("Fortnite – Paquete de leyendas polares","Código región MX.","Videojuegos","Xbox",20000,"https://cdn1.epicgames.com/fn/offer/EN_15BR_PolarLegends_EGS_1200x1600-1200x1600-7b667a49c52f27bb9bf8885822cffcbc.jpg",1,0,polarMigration,"Fortnite – Paquete de leyendas polares"),
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=?)").bind("Fortnite – Paquete de leyendas polares","Código región MX.","Videojuegos","Xbox",20000,"https://gamer-x.pages.dev/ES-MX_FNECO38-11_RMT_PolarLegends_EGS_Portrait_1200x1600_1200x1600-a303ebefcc5cafb6ab8abfbeb69358aa%20(1).jpeg",1,0,polarMigration,"Fortnite – Paquete de leyendas polares"),
 env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,30000 FROM products WHERE name=? AND price_cents=20000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("Fortnite – Paquete de leyendas polares",polarMigration),
 env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(polarMigration)]);
+await env.DB.batch([
+env.DB.prepare("UPDATE products SET image_url=? WHERE name=? AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=products.id) AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("https://gamer-x.pages.dev/ES-MX_FNECO38-11_RMT_PolarLegends_EGS_Portrait_1200x1600_1200x1600-a303ebefcc5cafb6ab8abfbeb69358aa%20(1).jpeg","Fortnite – Paquete de leyendas polares","polar-cover-upload-v2"),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) SELECT ? WHERE EXISTS (SELECT 1 FROM products WHERE name=? AND image_url=?)").bind("polar-cover-upload-v2","Fortnite – Paquete de leyendas polares","https://gamer-x.pages.dev/ES-MX_FNECO38-11_RMT_PolarLegends_EGS_Portrait_1200x1600_1200x1600-a303ebefcc5cafb6ab8abfbeb69358aa%20(1).jpeg")]);
 const magmaMigration="magma-masters-ar-20261217";
 if(!await env.DB.prepare("SELECT id FROM gx_catalog_migrations WHERE id=?").bind(magmaMigration).first()){
 await env.DB.batch([

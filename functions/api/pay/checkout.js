@@ -343,7 +343,7 @@ async function createOrder(env, p) {
   });
 }
 
-async function validatePayment(env, order, p) {
+export async function validatePayment(env, order, p) {
   const db = env.DB;
 
   const headers = {

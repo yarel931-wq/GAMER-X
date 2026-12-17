@@ -24,6 +24,11 @@ await env.DB.batch([
 env.DB.prepare("UPDATE products SET price_cents=23000 WHERE name=? AND platform='Xbox' AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=products.id) AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("Fortnite – Paquete de leyendas polares","polar-price-230-v3"),
 env.DB.prepare("INSERT INTO gx_product_offers(product_id,original_price_cents) SELECT id,30000 FROM products WHERE name=? AND platform='Xbox' AND price_cents=23000 AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=products.id) AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) ON CONFLICT(product_id) DO UPDATE SET original_price_cents=excluded.original_price_cents").bind("Fortnite – Paquete de leyendas polares","polar-price-230-v3"),
 env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) SELECT ? WHERE EXISTS (SELECT 1 FROM products WHERE name=? AND platform='Xbox' AND price_cents=23000)").bind("polar-price-230-v3","Fortnite – Paquete de leyendas polares")]);
+const agencyMigration="agency-renegades-mx-v1";
+await env.DB.batch([
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=?)").bind("Fortnite – Paquete Renegados de la agencia","Código región MX.","Videojuegos","Xbox",28000,"https://image.api.playstation.com/vulcan/ap/rnd/202209/2921/9zW0p4ErrjBorkQCoZxs8Iai.png",1,0,agencyMigration,"Fortnite – Paquete Renegados de la agencia"),
+env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,35000 FROM products WHERE name=? AND price_cents=28000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("Fortnite – Paquete Renegados de la agencia",agencyMigration),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(agencyMigration)]);
 const magmaMigration="magma-masters-ar-20261217";
 if(!await env.DB.prepare("SELECT id FROM gx_catalog_migrations WHERE id=?").bind(magmaMigration).first()){
 await env.DB.batch([

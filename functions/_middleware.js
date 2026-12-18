@@ -23,6 +23,7 @@ export async function onRequest(context) {
    context.waitUntil(securityHit(context.request,context.env,"unauthorized_write").catch(()=>{}));
  }
  const headers=new Headers(response.headers);
+ if((headers.get('Content-Type')||'').includes('text/html'))headers.set('Cache-Control','no-cache, must-revalidate');
  headers.set('X-Content-Type-Options','nosniff');
  headers.set('X-Frame-Options','DENY');
  headers.set('Referrer-Policy','strict-origin-when-cross-origin');

@@ -8,6 +8,11 @@ if(request.method==='GET') {await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_product_offers (product_id INTEGER PRIMARY KEY, original_price_cents INTEGER NOT NULL)").run();
 await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_catalog_migrations (id TEXT PRIMARY KEY)").run();
+const waveMigration="wavebreaker-za-v1";
+await env.DB.batch([
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=? COLLATE NOCASE AND platform='Xbox' AND description=?)").bind("Fortnite: Paquete Rompeolas","Código región Sudáfrica.","Videojuegos","Xbox",13000,"https://gocdkeys.com/assets/thumbnails/fortnite-the-wavebreaker-pack-600-v-bucks-xbox-one-2.webp",1,0,waveMigration,"Fortnite: Paquete Rompeolas","Código región Sudáfrica."),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(waveMigration)]);
+
 const ridersMigration="riders-republic-ar-v1";
 const ridersName="Riders Republic™";
 await env.DB.batch([

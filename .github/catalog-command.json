@@ -1,11 +1,13 @@
 {
-  "action": "edit_batch",
-  "edits": [
-    {
-      "name": "Fortnite – Paquete Vibras tranquilas",
-      "product": {
-        "image_url": "https://gamer-x.pages.dev/images%20%285%29.jpeg"
-      }
-    }
-  ]
+  "action": "add",
+  "official_epic_page": "https://store.epicgames.com/es-MX/p/fortnite--raptor-royale-pack",
+  "product": {
+    "name": "Fortnite – Paquete Ave rapaz campal",
+    "description": "Código región Sudáfrica.",
+    "category": "Videojuegos",
+    "platform": "Xbox",
+    "price_cents": 13000,
+    "available": true,
+    "featured": false
+  }
 }

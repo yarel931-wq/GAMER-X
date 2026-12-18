@@ -14,6 +14,10 @@ await env.DB.batch([
 env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=? COLLATE NOCASE AND platform='Xbox')").bind(demonName,"Código región Argentina.","Videojuegos","Xbox",15000,"https://cdn.cloudflare.steamstatic.com/steam/apps/1490890/library_600x900.jpg",1,0,demonMigration,demonName),
 env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,35000 FROM products WHERE name=? AND platform='Xbox' AND price_cents=15000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind(demonName,demonMigration),
 env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(demonMigration)]);
+await env.DB.batch([
+env.DB.prepare("UPDATE products SET image_url=? WHERE name=? COLLATE NOCASE AND platform='Xbox' AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("https://cdn.mobygames.com/covers/10269773-demon-slayer-kimetsu-no-yaiba-the-hinokami-chronicles-xbox-one-f.jpg",demonName,"demon-cover-fix-v2"),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind("demon-cover-fix-v2")]);
+
 
 const witcherMigration="witcher3-ar-v1";
 const witcherName="The Witcher 3: Wild Hunt";

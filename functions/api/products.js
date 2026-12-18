@@ -8,6 +8,13 @@ if(request.method==='GET') {await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_product_offers (product_id INTEGER PRIMARY KEY, original_price_cents INTEGER NOT NULL)").run();
 await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_catalog_migrations (id TEXT PRIMARY KEY)").run();
+const ghostsMigration="cod-ghosts-ar-v1";
+const ghostsName="Call of Duty®: Ghosts";
+await env.DB.batch([
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=? COLLATE NOCASE AND platform='Xbox')").bind(ghostsName,"Código región Argentina.","Videojuegos","Xbox",8500,"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/209160/library_600x900.jpg",1,0,ghostsMigration,ghostsName),
+env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,15000 FROM products WHERE name=? AND platform='Xbox' AND price_cents=8500 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind(ghostsName,ghostsMigration),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(ghostsMigration)]);
+
 const cupheadMigration="cuphead-dlc-ar-v1";
 const cupheadName="Cuphead & The Delicious Last Course";
 await env.DB.batch([

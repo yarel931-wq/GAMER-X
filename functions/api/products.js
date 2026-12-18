@@ -42,6 +42,10 @@ await env.DB.batch([
 env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=? COLLATE NOCASE AND platform='Xbox')").bind(xenoverseName,"Código región Argentina.","Videojuegos","Xbox",7000,"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/323470/library_600x900.jpg",1,0,xenoverseMigration,xenoverseName),
 env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,15000 FROM products WHERE name=? AND platform='Xbox' AND price_cents=7000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind(xenoverseName,xenoverseMigration),
 env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(xenoverseMigration)]);
+await env.DB.batch([
+env.DB.prepare("UPDATE products SET image_url=? WHERE name=? COLLATE NOCASE AND platform='Xbox' AND image_url=? AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("https://cdn.cloudflare.steamstatic.com/steam/apps/323470/header.jpg",xenoverseName,"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/323470/library_600x900.jpg","xenoverse-image-fix-v2"),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind("xenoverse-image-fix-v2")]);
+
 
 const outlast2Migration="outlast2-ar-v1";
 const outlast2Name="Outlast 2";

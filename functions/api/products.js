@@ -45,6 +45,10 @@ env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bin
 await env.DB.batch([
 env.DB.prepare("UPDATE products SET image_url=? WHERE name=? COLLATE NOCASE AND platform='Xbox' AND image_url=? AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("https://cdn.cloudflare.steamstatic.com/steam/apps/323470/header.jpg",xenoverseName,"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/323470/library_600x900.jpg","xenoverse-image-fix-v2"),
 env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind("xenoverse-image-fix-v2")]);
+await env.DB.batch([
+env.DB.prepare("UPDATE products SET image_url=? WHERE name=? COLLATE NOCASE AND platform='Xbox' AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("https://gamer-x.pages.dev/apps.37967.68292053622539968.8ab068ca-8912-4f3d-98de-e2a724080d13.df562106-3fb3-48c8-9b76-3377b30bbb13.jpg",xenoverseName,"xenoverse-upload-image-v3"),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind("xenoverse-upload-image-v3")]);
+
 
 
 const outlast2Migration="outlast2-ar-v1";

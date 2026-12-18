@@ -14,6 +14,12 @@ await env.DB.batch([
 env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=? COLLATE NOCASE AND platform='Xbox')").bind(avengersName,"Código región Argentina.","Videojuegos","Xbox",25000,"https://store-images.s-microsoft.com/image/apps.14537.69399725068812250.1d94e8f9-dca3-45cb-ae76-cf49666fc4f0.c6617db0-de74-4fc0-a5dd-9824ce2338d6",1,0,avengersMigration,avengersName),
 env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,45000 FROM products WHERE name=? AND platform='Xbox' AND price_cents=25000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind(avengersName,avengersMigration),
 env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(avengersMigration)]);
+const avengersMxMigration="avengers-definitive-mx-v1";
+await env.DB.batch([
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT name,?,category,platform,?,image_url,1,0 FROM products WHERE name=? AND platform='Xbox' AND description='Código región Argentina.' AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=? AND platform='Xbox' AND description=?) LIMIT 1").bind("Código región México.",35000,avengersName,avengersMxMigration,avengersName,"Código región México."),
+env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,50000 FROM products WHERE name=? AND platform='Xbox' AND description=? AND price_cents=35000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind(avengersName,"Código región México.",avengersMxMigration),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(avengersMxMigration)]);
+
 
 const ghostsMigration="cod-ghosts-ar-v1";
 const ghostsName="Call of Duty®: Ghosts";

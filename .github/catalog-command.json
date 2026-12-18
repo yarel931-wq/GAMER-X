@@ -4,7 +4,8 @@
     {
       "name": "Fortnite – Paquete Amos del skatepark",
       "product": {
-        "price_cents": 38000
+        "price_cents": 38000,
+        "image_url": "https://gamer-x.pages.dev/ES-ES_FNECO38-00_RMT_SkateParkRoyaltyPack_EGS_Portrait_1200x1600_1200x1600-476f9539c2e1b3168c4569da8fc35acf.jpeg"
       }
     }
   ]

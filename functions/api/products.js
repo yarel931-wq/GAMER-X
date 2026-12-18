@@ -8,6 +8,13 @@ if(request.method==='GET') {await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_product_offers (product_id INTEGER PRIMARY KEY, original_price_cents INTEGER NOT NULL)").run();
 await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_catalog_migrations (id TEXT PRIMARY KEY)").run();
+const cupheadStandardMigration="cuphead-standard-ar-v1";
+const cupheadStandardName="Cuphead";
+await env.DB.batch([
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=? COLLATE NOCASE AND platform='Xbox')").bind(cupheadStandardName,"Código región Argentina.","Videojuegos","Xbox",8000,"https://cdn.cloudflare.steamstatic.com/steam/apps/268910/library_600x900.jpg",1,0,cupheadStandardMigration,cupheadStandardName),
+env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,15000 FROM products WHERE name=? AND platform='Xbox' AND price_cents=8000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind(cupheadStandardName,cupheadStandardMigration),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(cupheadStandardMigration)]);
+
 const cookieMigration="cookie-cutter-ar-v1";
 const cookieName="Cookie Cutter";
 await env.DB.batch([

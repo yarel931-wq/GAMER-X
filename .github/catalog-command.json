@@ -1,13 +1,17 @@
 {
-  "action": "add",
-  "official_epic_page": "https://store.epicgames.com/p/fortnite--ned-the-eternal-pack?lang=es-MX",
-  "product": {
-    "name": "Fortnite – Paquete Ned el Eterno",
-    "description": "Código región Argentina.",
-    "category": "Videojuegos",
-    "platform": "Xbox",
-    "price_cents": 28000,
-    "available": true,
-    "featured": false
-  }
+  "action": "edit_batch",
+  "edits": [
+    {
+      "name": "Fortnite – Paquete Ave rapaz campal",
+      "product": {
+        "image_url": "https://gamer-x.pages.dev/ES-MX_FNECO_34-00_RMT_ReconRaptorPack_EGS_Portrait_1200x1600_1200x1600-3c1e27ab56bcd5ff8d38a51db31e26b4.jpeg"
+      }
+    },
+    {
+      "name": "Fortnite – Paquete Ned el Eterno",
+      "product": {
+        "image_url": "https://gamer-x.pages.dev/ES-MX_23STW_NedtheEternal_EGS_1200x1600_1200x1600-7b62f3d0c6bc045122c35e826be5f0c4.jpeg"
+      }
+    }
+  ]
 }

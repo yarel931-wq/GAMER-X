@@ -8,6 +8,13 @@ if(request.method==='GET') {await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_product_offers (product_id INTEGER PRIMARY KEY, original_price_cents INTEGER NOT NULL)").run();
 await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_catalog_migrations (id TEXT PRIMARY KEY)").run();
+const injusticeMigration="injustice2-ar-v1";
+const injusticeName="Injustice 2";
+await env.DB.batch([
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=? COLLATE NOCASE AND platform='Xbox')").bind(injusticeName,"Código región Argentina.","Videojuegos","Xbox",5000,"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/627270/library_600x900.jpg",1,0,injusticeMigration,injusticeName),
+env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,10000 FROM products WHERE name=? COLLATE NOCASE AND platform='Xbox' AND price_cents=5000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind(injusticeName,injusticeMigration),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(injusticeMigration)]);
+
 const xenoverseMigration="xenoverse-ar-v1";
 const xenoverseName="DRAGON BALL XENOVERSE";
 await env.DB.batch([

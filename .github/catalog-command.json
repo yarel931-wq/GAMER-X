@@ -2,15 +2,9 @@
   "action": "edit_batch",
   "edits": [
     {
-      "name": "Fortnite – Paquete Alias rebelde",
+      "name": "Fortnite – Paquete Amos del skatepark",
       "product": {
-        "image_url": "https://gamer-x.pages.dev/Screenshot_20261218_152028_ChatGPT.jpg"
-      }
-    },
-    {
-      "name": "Nickelodeon Kart Racers",
-      "product": {
-        "image_url": "https://gamer-x.pages.dev/Screenshot_20261218_152002_ChatGPT.jpg"
+        "price_cents": 38000
       }
     }
   ]

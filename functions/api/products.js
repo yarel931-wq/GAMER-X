@@ -8,6 +8,13 @@ if(request.method==='GET') {await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_product_offers (product_id INTEGER PRIMARY KEY, original_price_cents INTEGER NOT NULL)").run();
 await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_catalog_migrations (id TEXT PRIMARY KEY)").run();
+const gearsHaloMigration="gears-halo-pack-ar-v1";
+const gearsHaloName="Gears of War + Gears of War 4 + Halo 5";
+await env.DB.batch([
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=?)").bind(gearsHaloName,"Código región Argentina.","Videojuegos","Xbox",9000,"https://gamer-x.pages.dev/gears-halo-pack.jpg",1,0,gearsHaloMigration,gearsHaloName),
+env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,15000 FROM products WHERE name=? AND platform='Xbox' AND price_cents=9000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind(gearsHaloName,gearsHaloMigration),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(gearsHaloMigration)]);
+
 const vixMigration="vix-premium-year-20261217-v1";
 await env.DB.batch([
 env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=?)").bind("ViX Premium, 1 perfil, 1 dispositivo","Plan de un año con garantía de un mes.","Suscripciones","ViX",5000,"https://images.rappi.com/products/1709517607109_1709517605701_1709517605084.png",1,0,vixMigration,"ViX Premium, 1 perfil, 1 dispositivo"),

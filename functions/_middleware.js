@@ -1,4 +1,10 @@
+import {securityHit} from "../lib/security.js";
 export async function onRequest(context) {
+ const path=new URL(context.request.url).pathname;
+ if(/(?:^|\/)(?:\.env(?:\.[^/]+)?|\.git|wp-admin|wp-login\.php|phpmyadmin)(?:\/|$)/i.test(path)){
+   context.waitUntil(securityHit(context.request,context.env,"private_probe").catch(()=>{}));
+   return new Response("Not found",{status:404,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+ }
  const response=await context.next();
  const headers=new Headers(response.headers);
  headers.set('X-Content-Type-Options','nosniff');

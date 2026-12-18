@@ -1,13 +1,7 @@
 {
-  "action": "upsert_by_name",
-  "official_epic_page": "https://store.epicgames.com/p/fortnite--chill-vibez-pack?lang=es-MX",
+  "action": "edit_by_name",
+  "name": "Fortnite – Paquete Vibras tranquilas",
   "product": {
-    "name": "Fortnite – Paquete Vibras tranquilas",
-    "description": "Código región Argentina.",
-    "category": "Videojuegos",
-    "platform": "Xbox",
-    "price_cents": 12000,
-    "available": true,
-    "featured": false
+    "image_url": "https://cdn1.epicgames.com/offer/fn/ES-MX_S28_ChillVibezPack_EGS_Launcher_2560x1440_2560x1440-63f187b5097322024ab54eddcec62030"
   }
 }

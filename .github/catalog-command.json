@@ -1,7 +1,11 @@
 {
-  "action": "edit_by_name",
-  "name": "Fortnite – Paquete Vibras tranquilas",
-  "product": {
-    "image_url": "https://cdn1.epicgames.com/offer/fn/ES-MX_S28_ChillVibezPack_EGS_Launcher_2560x1440_2560x1440-63f187b5097322024ab54eddcec62030"
-  }
+  "action": "edit_batch",
+  "edits": [
+    {
+      "name": "Fortnite – Paquete Vibras tranquilas",
+      "product": {
+        "image_url": "https://gamer-x.pages.dev/images%20%285%29.jpeg"
+      }
+    }
+  ]
 }

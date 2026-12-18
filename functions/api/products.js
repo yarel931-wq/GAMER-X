@@ -8,6 +8,13 @@ if(request.method==='GET') {await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_product_offers (product_id INTEGER PRIMARY KEY, original_price_cents INTEGER NOT NULL)").run();
 await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_catalog_migrations (id TEXT PRIMARY KEY)").run();
+const ridersMigration="riders-republic-ar-v1";
+const ridersName="Riders Republic™";
+await env.DB.batch([
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=? COLLATE NOCASE AND platform='Xbox')").bind(ridersName,"Código región Argentina.","Videojuegos","Xbox",12000,"https://cdn.cloudflare.steamstatic.com/steam/apps/2290180/library_600x900.jpg",1,0,ridersMigration,ridersName),
+env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,25000 FROM products WHERE name=? AND platform='Xbox' AND price_cents=12000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind(ridersName,ridersMigration),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(ridersMigration)]);
+
 const mw2019Migration="mw2019-standard-ar-v1";
 const mw2019Name="Call of Duty®: Modern Warfare® (2019) - Edición Estándar";
 await env.DB.batch([

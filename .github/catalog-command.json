@@ -2,15 +2,9 @@
   "action": "edit_batch",
   "edits": [
     {
-      "name": "Fortnite – Paquete Ave rapaz campal",
+      "name": "Fortnite – Paquete Caballero Encapuchado de Batman",
       "product": {
-        "image_url": "https://gamer-x.pages.dev/ES-MX_FNECO_34-00_RMT_ReconRaptorPack_EGS_Portrait_1200x1600_1200x1600-3c1e27ab56bcd5ff8d38a51db31e26b4.jpeg"
-      }
-    },
-    {
-      "name": "Fortnite – Paquete Ned el Eterno",
-      "product": {
-        "image_url": "https://gamer-x.pages.dev/ES-MX_23STW_NedtheEternal_EGS_1200x1600_1200x1600-7b62f3d0c6bc045122c35e826be5f0c4.jpeg"
+        "image_url": "https://gamer-x.pages.dev/images%20-%202024-08-23T141204.749.jpeg"
       }
     }
   ]

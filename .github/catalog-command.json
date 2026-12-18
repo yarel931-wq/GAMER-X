@@ -2,9 +2,9 @@
   "action": "edit_batch",
   "edits": [
     {
-      "name": "Fortnite – Paquete Reflejos oscuros",
+      "name": "Fortnite – Paquete Clip al completo",
       "product": {
-        "price_cents": 29000
+        "image_url": "https://cdn1.epicgames.com/offer/fn/ES-MX_FNECO_39-00_RMT_FullClipPack_StW_EGS_Portrait_1200x1600_1200x1600-46011e9a9284a569fcfb2ba4d3d389fd"
       }
     }
   ]

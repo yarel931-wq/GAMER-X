@@ -8,6 +8,12 @@ if(request.method==='GET') {await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_product_offers (product_id INTEGER PRIMARY KEY, original_price_cents INTEGER NOT NULL)").run();
 await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_catalog_migrations (id TEXT PRIMARY KEY)").run();
+const pendingFortniteMigration="fortnite-raptor-ned-v1";
+await env.DB.batch([
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=? COLLATE NOCASE AND platform='Xbox')").bind("Fortnite – Paquete Ave rapaz campal","Código región Sudáfrica.","Complemento Digital","Xbox",13000,"",1,0,pendingFortniteMigration,"Fortnite – Paquete Ave rapaz campal"),
+env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=? COLLATE NOCASE AND platform='Xbox')").bind("Fortnite – Paquete Ned el Eterno","Código región Argentina.","Complemento Digital","Xbox",28000,"",1,0,pendingFortniteMigration,"Fortnite – Paquete Ned el Eterno"),
+env.DB.prepare("INSERT OR IGNORE INTO gx_product_offers(product_id,original_price_cents) SELECT id,35000 FROM products WHERE name=? AND platform='Xbox' AND price_cents=28000 AND NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?)").bind("Fortnite – Paquete Ned el Eterno",pendingFortniteMigration),
+env.DB.prepare("INSERT OR IGNORE INTO gx_catalog_migrations(id) VALUES (?)").bind(pendingFortniteMigration)]);
 const waveMigration="wavebreaker-za-v1";
 await env.DB.batch([
 env.DB.prepare("INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM gx_catalog_migrations WHERE id=?) AND NOT EXISTS (SELECT 1 FROM products WHERE name=? COLLATE NOCASE AND platform='Xbox' AND description=?)").bind("Fortnite: Paquete Rompeolas","Código región Sudáfrica.","Videojuegos","Xbox",13000,"https://gocdkeys.com/assets/thumbnails/fortnite-the-wavebreaker-pack-600-v-bucks-xbox-one-2.webp",1,0,waveMigration,"Fortnite: Paquete Rompeolas","Código región Sudáfrica."),

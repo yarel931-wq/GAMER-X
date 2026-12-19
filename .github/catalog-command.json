@@ -1,7 +1,19 @@
 {
-  "action": "edit_by_name",
-  "name": "Resident Evil Village",
-  "product": {
-    "image_url": "https://gamer-x.pages.dev/Polish_20251127_125147816.jpg?v=81b37c51"
-  }
+  "action": "edit_batch",
+  "edits": [
+    {
+      "name": "EA SPORTS FC™ 26 Edición Estándar",
+      "product": {
+        "price_cents": 25000,
+        "original_price_cents": 35000
+      }
+    },
+    {
+      "name": "Resident Evil Village",
+      "product": {
+        "price_cents": 15000,
+        "original_price_cents": 25000
+      }
+    }
+  ]
 }

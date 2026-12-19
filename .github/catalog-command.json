@@ -6,6 +6,7 @@
     "category": "Videojuegos",
     "platform": "Xbox",
     "price_cents": 25000,
-    "available": true
+    "available": true,
+    "image_url": "https://gamer-x.pages.dev/824bd2ea826d3ac352d516c289229008ab687c655dd39450.jpeg"
   }
 }

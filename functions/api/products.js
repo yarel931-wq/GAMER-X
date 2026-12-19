@@ -371,9 +371,21 @@ const original=p.original_price_cents==null?null:Number(p.original_price_cents);
 if(original!==null&&(!Number.isSafeInteger(original)||price===null||original<=price))return out({error:'El precio normal debe ser mayor al precio de oferta'},400);
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS gx_product_offers (product_id INTEGER PRIMARY KEY, original_price_cents INTEGER NOT NULL)").run();
 const vals=[name,String(p.description||'').slice(0,4000),String(p.category||''),String(p.platform||''),price,img,p.available?1:0,p.featured?1:0];
-let savedId; if(p.id){const id=Number(p.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'Producto inválido'},400);await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();const result=await env.DB.prepare('UPDATE products SET name=?,description=?,category=?,platform=?,price_cents=?,image_url=?,available=?,featured=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=?)').bind(...vals,id,id).run();if(!result.meta?.changes)return out({error:'Producto no encontrado o retirado'},404);savedId=id;}
-else {const result=await env.DB.prepare('INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) VALUES(?,?,?,?,?,?,?,?)').bind(...vals).run();savedId=result.meta.last_row_id;}
-if(original===null)await env.DB.prepare("DELETE FROM gx_product_offers WHERE product_id=?").bind(savedId).run();else await env.DB.prepare("INSERT INTO gx_product_offers(product_id,original_price_cents) VALUES (?,?) ON CONFLICT(product_id) DO UPDATE SET original_price_cents=excluded.original_price_cents").bind(savedId,original).run();
+let savedId;
+if(p.id){
+ const id=Number(p.id);if(!Number.isSafeInteger(id)||id<1)return out({error:'Producto inválido'},400);
+ await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
+ const exists=await env.DB.prepare('SELECT id FROM products WHERE id=? AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=?)').bind(id,id).first();
+ if(!exists)return out({error:'Producto no encontrado o retirado'},404);
+ const offer=original===null?env.DB.prepare('DELETE FROM gx_product_offers WHERE product_id=?').bind(id):env.DB.prepare('INSERT INTO gx_product_offers(product_id,original_price_cents) SELECT id,? FROM products WHERE id=? AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=?) ON CONFLICT(product_id) DO UPDATE SET original_price_cents=excluded.original_price_cents').bind(original,id,id);
+ await env.DB.batch([env.DB.prepare('UPDATE products SET name=?,description=?,category=?,platform=?,price_cents=?,image_url=?,available=?,featured=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=?)').bind(...vals,id,id),offer]);savedId=id;
+}else{
+ const insert=env.DB.prepare('INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) VALUES(?,?,?,?,?,?,?,?)').bind(...vals);
+ const results=await env.DB.batch(original===null?[insert]:[insert,env.DB.prepare('INSERT INTO gx_product_offers(product_id,original_price_cents) VALUES(last_insert_rowid(),?)').bind(original)]);
+ savedId=results[0].meta.last_row_id;
+}
+const saved=await env.DB.prepare('SELECT p.price_cents,o.original_price_cents FROM products p LEFT JOIN gx_product_offers o ON o.product_id=p.id WHERE p.id=?').bind(savedId).first();
+if(!saved||saved.price_cents!==price||(saved.original_price_cents??null)!==original)return out({error:'No se pudo verificar el precio guardado'},500);
 return out({ok:true});
 }catch(e){return out({error:'No se pudo completar la operación'},500);}
 }

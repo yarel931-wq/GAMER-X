@@ -16,7 +16,7 @@ let p;try{p=JSON.parse(new TextDecoder().decode(bytes));}catch{return out({error
 if(!p||typeof p!=='object'||Array.isArray(p))return out({error:'Invalid body'},400);
  if(p.action==='test')return out({ok:true});
  if(!['add','edit'].includes(p.action))return out({error:'Unsupported action'},400);
- const fields={name:v=>typeof v==='string'&&v.trim().length>0&&v.length<=200,description:v=>typeof v==='string'&&v.length<=4000,category:v=>['Videojuegos','Monedas virtuales','Suscripciones','Tarjetas de regalo'].includes(v),platform:v=>['Xbox','PlayStation','Nintendo','PC','Multiplataforma'].includes(v),price_cents:v=>v===null||Number.isSafeInteger(v)&&v>=0,image_url:v=>typeof v==='string'&&(v===''||v.length<=2000&&/^https:\/\//i.test(v)||v.length<=160000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v)),available:v=>typeof v==='boolean',featured:v=>typeof v==='boolean'};
+ const fields={name:v=>typeof v==='string'&&v.trim().length>0&&v.length<=200,description:v=>typeof v==='string'&&v.length<=4000,category:v=>['Videojuegos','Monedas virtuales','Suscripciones','Tarjetas de regalo'].includes(v),platform:v=>['Xbox','PlayStation','Nintendo','PC','Multiplataforma'].includes(v),price_cents:v=>v===null||Number.isSafeInteger(v)&&v>=0,original_price_cents:v=>v===null||Number.isSafeInteger(v)&&v>=0,image_url:v=>typeof v==='string'&&(v===''||v.length<=2000&&/^https:\/\//i.test(v)||v.length<=160000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v)),available:v=>typeof v==='boolean',featured:v=>typeof v==='boolean'};
  const data=p.product;
  if(!data||typeof data!=='object'||Array.isArray(data))return out({error:'Invalid product'},400);
  const keys=Object.keys(data);

@@ -1,12 +1,7 @@
 {
-  "action": "upsert_by_name",
+  "action": "edit_by_name",
+  "name": "Resident Evil Village",
   "product": {
-    "name": "EA SPORTS FC™ 26 Edición Estándar",
-    "description": "Código región México para Xbox.",
-    "category": "Videojuegos",
-    "platform": "Xbox",
-    "price_cents": 25000,
-    "available": true,
-    "image_url": "https://gamer-x.pages.dev/824bd2ea826d3ac352d516c289229008ab687c655dd39450.jpeg"
+    "image_url": "https://gamer-x.pages.dev/Polish_20251127_125147816.jpg?v=81b37c51"
   }
 }

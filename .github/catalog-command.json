@@ -1,19 +1,12 @@
 {
-  "action": "edit_batch",
-  "edits": [
-    {
-      "name": "EA SPORTS FC™ 26 Edición Estándar",
-      "product": {
-        "price_cents": 25000,
-        "original_price_cents": 35000
-      }
-    },
-    {
-      "name": "Resident Evil Village",
-      "product": {
-        "price_cents": 15000,
-        "original_price_cents": 25000
-      }
-    }
-  ]
+  "action": "upsert_by_name",
+  "product": {
+    "name": "FOX ONE Premium – 1 perfil, 1 dispositivo, plan de 1 año",
+    "description": "Cuenta FOX ONE Premium para 1 perfil y 1 dispositivo, plan de 1 año con garantía de 2 meses.",
+    "category": "Suscripciones",
+    "platform": "Multiplataforma",
+    "price_cents": 18000,
+    "original_price_cents": 35000,
+    "available": true
+  }
 }

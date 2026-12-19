@@ -1,10 +1,11 @@
-import {securityHit,securityProbeLimited} from "../lib/security.js";
+import {securityHit,securityProbeLimited,securityBlocked} from "../lib/security.js";
 export async function onRequest(context) {
  const path=new URL(context.request.url).pathname;
  if(/(?:^|\/)(?:\.env(?:\.[^/]+)?|\.git|wp-admin|wp-login\.php|phpmyadmin)(?:\/|$)/i.test(path)){
    context.waitUntil(securityHit(context.request,context.env,"private_probe").catch(()=>{}));
    return new Response("Not found",{status:404,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
  }
+ if(/^\/api\/admin(?:\/|$)/i.test(path)&&await securityBlocked(context.request,context.env).catch(()=>false)){return new Response("Forbidden",{status:403,headers:{"Cache-Control":"no-store"}})}
  const sensitiveWrite=/^\/api\/admin(?:\/|$)/i.test(path)&&!["GET","HEAD","OPTIONS"].includes(context.request.method);
  // Never deny ordinary browsing or customer purchases based on shared IP reputation.
  if(sensitiveWrite){

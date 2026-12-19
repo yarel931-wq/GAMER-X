@@ -6,6 +6,7 @@
     "category": "Videojuegos",
     "platform": "Xbox",
     "price_cents": 15000,
-    "available": true
+    "available": true,
+    "image_url": "https://gamer-x.pages.dev/Polish_20251127_125147816.jpg"
   }
 }

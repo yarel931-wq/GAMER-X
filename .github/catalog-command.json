@@ -1,11 +1,11 @@
 {
-  "action": "edit_batch",
-  "edits": [
-    {
-      "name": "Forza Horizon 4: Edición Estándar",
-      "product": {
-        "price_cents": 40000
-      }
-    }
-  ]
+  "action": "upsert_by_name",
+  "product": {
+    "name": "Resident Evil Village",
+    "description": "Código región MX para Xbox.",
+    "category": "Videojuegos",
+    "platform": "Xbox",
+    "price_cents": 15000,
+    "available": true
+  }
 }

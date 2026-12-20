@@ -1,13 +1,12 @@
 {
-  "action": "upsert_by_name",
-  "product": {
-    "name": "FOX ONE Premium – 1 perfil, 1 dispositivo, plan de 1 año",
-    "description": "Cuenta FOX ONE Premium para 1 perfil y 1 dispositivo, plan de 1 año con garantía de 2 meses.",
-    "category": "Suscripciones",
-    "platform": "Multiplataforma",
-    "price_cents": 18000,
-    "original_price_cents": 35000,
-    "available": true,
-    "image_url": "https://gamer-x.pages.dev/file_00000000351481f5a2eec969975069e7.png"
-  }
+  "action": "edit_batch",
+  "edits": [
+    {
+      "name": "FOX ONE Premium – 1 perfil, 1 dispositivo, plan de 1 año",
+      "product": {
+        "name": "FOX ONE Premium – Para 1 dispositivo, plan de 1 año",
+        "description": "Cuenta FOX ONE Premium para 1 dispositivo, plan de 1 año con garantía de 2 meses."
+      }
+    }
+  ]
 }

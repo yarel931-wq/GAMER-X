@@ -22,13 +22,22 @@ if(!p||typeof p!=='object'||Array.isArray(p))return out({error:'Invalid body'},4
  const keys=Object.keys(data);
  if(!keys.length||keys.some(k=>!Object.hasOwn(fields,k)||!fields[k](data[k])))return out({error:'Invalid fields'},400);
  const val=k=>typeof data[k]==='boolean'?Number(data[k]):data[k];
+ await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_product_offers (product_id INTEGER PRIMARY KEY, original_price_cents INTEGER NOT NULL)').run();
+ await env.DB.prepare('CREATE TABLE IF NOT EXISTS gx_archived_products (product_id INTEGER PRIMARY KEY)').run();
+ const offer=id=>data.original_price_cents===null?env.DB.prepare('DELETE FROM gx_product_offers WHERE product_id=?').bind(id):env.DB.prepare('INSERT INTO gx_product_offers(product_id,original_price_cents) VALUES(?,?) ON CONFLICT(product_id) DO UPDATE SET original_price_cents=excluded.original_price_cents').bind(id,data.original_price_cents);
  if(p.action==='edit'){
  if(!Number.isSafeInteger(p.id)||p.id<1)return out({error:'Invalid ID'},400);
- const r=await env.DB.prepare('UPDATE products SET '+keys.map(k=>k+'=?').join(',')+' WHERE id=?').bind(...keys.map(val),p.id).run();
- return out({ok:true,changes:r.meta.changes});
+ if(!await env.DB.prepare('SELECT id FROM products WHERE id=? AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=products.id)').bind(p.id).first())return out({error:'Product not found'},404);
+ const cols=keys.filter(k=>k!=='original_price_cents');const batch=[];
+ if(cols.length)batch.push(env.DB.prepare('UPDATE products SET '+cols.map(k=>k+'=?').join(',')+' WHERE id=?').bind(...cols.map(val),p.id));
+ if(Object.hasOwn(data,'original_price_cents'))batch.push(offer(p.id));
+ await env.DB.batch(batch);return out({ok:true,changes:1});
  }
  if(!data.name||!data.category||!data.platform)return out({error:'Required fields missing'},400);
- const r=await env.DB.prepare('INSERT INTO products(name,description,category,platform,price_cents,original_price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM products WHERE name=? AND platform=?)').bind(data.name,data.description??'',data.category,data.platform,data.price_cents??null,data.original_price_cents??null,data.image_url??'',Number(data.available??true),Number(data.featured??false),data.name,data.platform).run();
- return out({ok:true,changes:r.meta.changes});
+ const existing=await env.DB.prepare('SELECT id FROM products WHERE name=? AND platform=? AND NOT EXISTS (SELECT 1 FROM gx_archived_products WHERE product_id=products.id)').bind(data.name,data.platform).first();
+ if(existing)return out({ok:true,changes:0});
+ const insert=env.DB.prepare('INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) VALUES(?,?,?,?,?,?,?,?)').bind(data.name,data.description??'',data.category,data.platform,data.price_cents??null,data.image_url??'',Number(data.available??true),Number(data.featured??false));
+ const batch=[insert];if(data.original_price_cents!=null)batch.push(env.DB.prepare('INSERT INTO gx_product_offers(product_id,original_price_cents) VALUES(last_insert_rowid(),?)').bind(data.original_price_cents));
+ await env.DB.batch(batch);return out({ok:true,changes:1});
  }catch{return out({error:'Operation failed'},500);}
 }

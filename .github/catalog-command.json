@@ -1,15 +1,13 @@
 {
   "action": "upsert_by_name",
   "product": {
-    "name": "Game Pass Ultimate de 1 mes",
-    "description": "Game Pass Ultimate de 1 mes.\nCódigo región México.",
+    "name": "Game Pass Premium un mes",
+    "description": "Código región MX.\nXbox Cloud Gaming.",
     "category": "Suscripciones",
     "platform": "Xbox",
-    "price_cents": 19500,
-    "original_price_cents": 35000,
-    "image_url": "https://raw.githubusercontent.com/yarel931-wq/GAMER-X/main/file_000000007d4c81f5a3388762054aa9d7.png",
+    "price_cents": 15000,
+    "original_price_cents": 28000,
     "available": true,
     "featured": false
   }
 }
-

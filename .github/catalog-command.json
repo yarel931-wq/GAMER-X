@@ -8,6 +8,7 @@
     "price_cents": 15000,
     "original_price_cents": 28000,
     "available": true,
-    "featured": false
+    "featured": false,
+    "image_url": "https://raw.githubusercontent.com/yarel931-wq/GAMER-X/main/file_000000009a5881f5abf19225ad01b010.png"
   }
 }

@@ -28,7 +28,7 @@ if(!p||typeof p!=='object'||Array.isArray(p))return out({error:'Invalid body'},4
  return out({ok:true,changes:r.meta.changes});
  }
  if(!data.name||!data.category||!data.platform)return out({error:'Required fields missing'},400);
- const r=await env.DB.prepare('INSERT INTO products(name,description,category,platform,price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM products WHERE name=? AND platform=?)').bind(data.name,data.description??'',data.category,data.platform,data.price_cents??null,data.image_url??'',Number(data.available??true),Number(data.featured??false),data.name,data.platform).run();
+ const r=await env.DB.prepare('INSERT INTO products(name,description,category,platform,price_cents,original_price_cents,image_url,available,featured) SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM products WHERE name=? AND platform=?)').bind(data.name,data.description??'',data.category,data.platform,data.price_cents??null,data.original_price_cents??null,data.image_url??'',Number(data.available??true),Number(data.featured??false),data.name,data.platform).run();
  return out({ok:true,changes:r.meta.changes});
  }catch{return out({error:'Operation failed'},500);}
 }

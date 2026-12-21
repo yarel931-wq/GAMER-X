@@ -1,12 +1,1 @@
-{
-  "action": "edit_batch",
-  "edits": [
-    {
-      "name": "FOX ONE Premium – 1 perfil, 1 dispositivo, plan de 1 año",
-      "product": {
-        "name": "FOX ONE Premium – Para 1 dispositivo, plan de 1 año",
-        "description": "Cuenta FOX ONE Premium para 1 dispositivo, plan de 1 año con garantía de 2 meses."
-      }
-    }
-  ]
-}
+{"action":"test"}

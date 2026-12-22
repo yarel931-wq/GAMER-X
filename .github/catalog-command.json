@@ -1,14 +1,14 @@
 {
-  "action": "upsert_by_name",
+  "action": "add",
   "product": {
-    "name": "Game Pass Premium un mes",
-    "description": "Código región MX.\nXbox Cloud Gaming.",
-    "category": "Suscripciones",
+    "name": "Dead Island Definitive Collection",
+    "description": "Código región Argentina.",
+    "category": "Videojuegos",
     "platform": "Xbox",
-    "price_cents": 15000,
-    "original_price_cents": 28000,
+    "price_cents": 8000,
+    "original_price_cents": 15000,
     "available": true,
     "featured": false,
-    "image_url": "https://raw.githubusercontent.com/yarel931-wq/GAMER-X/main/file_000000009a5881f5abf19225ad01b010.png"
+    "image_url": ""
   }
 }

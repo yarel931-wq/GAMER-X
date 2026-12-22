@@ -32,6 +32,26 @@ const lim=await db.prepare("INSERT INTO gx_wallet_attempts(key,n,until) VALUES(?
 if(b.action==="create"){const username=String(b.username||"").trim();if(!/^[a-zA-Z0-9_.]{3,24}$/.test(username)||/^GX-/i.test(username))return reply({error:"Usuario: 3 a 24 letras, números, puntos o guiones bajos"},400);if(await db.prepare("SELECT 1 FROM gx_wallet_names WHERE username=?").bind(username).first())return reply({error:"Nombre de usuario ocupado"},409);if(!valid(b.password))return reply({error:"Usa entre 8 y 128 caracteres"},400);const id="GX-"+random(8).toUpperCase(),salt=random(16),recovery=random(24);await db.batch([db.prepare("INSERT INTO gx_wallet_clients(id,salt,password_hash,recovery_hash) VALUES(?,?,?,?)").bind(id,salt,await derive(b.password,salt),await hash(recovery)),db.prepare("INSERT INTO gx_wallet_names(username,client_id) VALUES(?,?)").bind(username,id)]);return reply({id,username,recovery})}
 if(b.action==="login"){const c=await db.prepare("SELECT c.* FROM gx_wallet_clients c LEFT JOIN gx_wallet_names n ON n.client_id=c.id WHERE c.id=? OR n.username=? COLLATE NOCASE").bind(id,id).first();if(!c||!valid(b.password)||await derive(b.password,c.salt)!==c.password_hash)return reply({error:"Credenciales incorrectas"},401);const t=random(32);await db.prepare("INSERT INTO gx_wallet_sessions VALUES(?,?,?)").bind(await hash(t),c.id,Date.now()+28800000).run();return reply({ok:true},200,"__Host-gxtrial="+t+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=28800")}
 if(b.action==="logout"){if(th)await db.prepare("DELETE FROM gx_wallet_sessions WHERE token=?").bind(th).run();return reply({ok:true},200,"__Host-gxtrial=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0")}
+if(b.action==="transfer"){
+if(!admin)return reply({error:"No autorizado"},403);
+const dest=norm(b.destination),amount=b.amount,reason=typeof b.reason==="string"?b.reason.trim():"";
+if(!id||!dest||id===dest||!Number.isSafeInteger(amount)||amount<1||amount>10000000||!reason||reason.length>500||typeof b.reference!=="string"||!/^[A-Za-z0-9_-]{8,80}$/.test(b.reference))return reply({error:"Datos de transferencia inválidos"},400);
+const ref="TRANSFER-"+b.reference.toUpperCase(),out=ref+"-OUT",inc=ref+"-IN";
+await db.prepare("CREATE TABLE IF NOT EXISTS gx_wallet_transfers (id TEXT PRIMARY KEY,origin TEXT NOT NULL,destination TEXT NOT NULL,amount INTEGER NOT NULL,reason TEXT NOT NULL,created INTEGER NOT NULL DEFAULT (unixepoch()))").run();
+const prior=async()=>await db.prepare("SELECT * FROM gx_wallet_transfers WHERE id=?").bind(ref).first();
+let existing=await prior();
+if(!existing){
+try{await db.batch([
+db.prepare("INSERT INTO gx_wallet_transfers(id,origin,destination,amount,reason) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM gx_wallet_clients WHERE id=?) AND EXISTS(SELECT 1 FROM gx_wallet_clients WHERE id=?) AND (SELECT COALESCE(SUM(amount+bonus),0) FROM gx_wallet_moves WHERE client_id=?)>=?").bind(ref,id,dest,amount,reason,id,dest,id,amount),
+db.prepare("INSERT INTO gx_wallet_moves(id,client_id,kind,amount,bonus) SELECT ?,origin,'transfer_out',-amount,0 FROM gx_wallet_transfers WHERE id=?").bind(out,ref),
+db.prepare("INSERT INTO gx_wallet_moves(id,client_id,kind,amount,bonus) SELECT ?,destination,'transfer_in',amount,0 FROM gx_wallet_transfers WHERE id=?").bind(inc,ref)
+]);}catch(e){if(!await prior())throw e;}
+existing=await prior();
+}
+if(!existing)return reply({error:"Cuenta inexistente o saldo insuficiente"},409);
+if(existing.origin!==id||existing.destination!==dest||existing.amount!==amount||existing.reason!==reason)return reply({error:"Referencia ya utilizada con otros datos"},409);
+return reply({ok:true,reference:ref,origin:id,destination:dest,amount,origin_balance:await balance(id),destination_balance:await balance(dest)});
+}
 if(b.action==="credit"){if(!admin)return reply({error:"No autorizado"},403);if(!Number.isSafeInteger(b.amount)||b.amount<5000||b.amount>10000000||typeof b.reference!=="string"||!/^[A-Za-z0-9_-]{8,80}$/.test(b.reference))return reply({error:"Datos inválidos"},400);const ref="MANUAL-"+b.reference.toUpperCase();const result=await db.prepare("INSERT OR IGNORE INTO gx_wallet_moves(id,client_id,kind,amount,bonus) SELECT ?,id,'credit',?,CASE WHEN ?<10000 THEN 0 WHEN ?>100000 OR EXISTS(SELECT 1 FROM gx_wallet_moves WHERE client_id=gx_wallet_clients.id AND kind='credit') THEN CAST(round(?*0.05) AS INTEGER) ELSE CAST(round(?*0.15) AS INTEGER) END FROM gx_wallet_clients WHERE id=?").bind(ref,b.amount,b.amount,b.amount,b.amount,b.amount,id).run();if(!result.meta.changes)return reply({error:"ID inexistente o referencia duplicada"},409);return reply({ok:true,id,reference:ref,balance_cents:await balance(id)})}
 if(["recover","changePassword","resetPassword","rotateRecovery"].includes(b.action)){
 const target=b.action==="recover"||b.action==="resetPassword"?id:a?.id;if(!target||b.action==="resetPassword"&&!admin)return reply({error:"No autorizado"},403);

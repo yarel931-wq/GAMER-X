@@ -1,13 +1,13 @@
 {
   "action": "add",
-  "official_xbox_id": "C1WRX8ZD77M9",
+  "official_xbox_id": "BV701FMDP6SX",
   "product": {
-    "name": "Watch Dogs: Legion",
+    "name": "Ultimate Marvel vs. Capcom 3",
     "description": "Código región Argentina.",
     "category": "Videojuegos",
     "platform": "Xbox",
-    "price_cents": 10000,
-    "original_price_cents": 20000,
+    "price_cents": 15000,
+    "original_price_cents": 30000,
     "available": true,
     "featured": false
   }

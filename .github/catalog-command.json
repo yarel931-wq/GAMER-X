@@ -1,13 +1,13 @@
 {
   "action": "add",
-  "official_xbox_id": "C1XHZ605DZPG",
+  "official_xbox_id": "BV05F8VT7JJ4",
   "product": {
-    "name": "Resident Evil 4 (2005)",
+    "name": "The Crew 2",
     "description": "Código región Argentina.",
     "category": "Videojuegos",
     "platform": "Xbox",
-    "price_cents": 9000,
-    "original_price_cents": 15000,
+    "price_cents": 12000,
+    "original_price_cents": 25000,
     "available": true,
     "featured": false
   }

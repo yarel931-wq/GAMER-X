@@ -2,15 +2,9 @@
   "action": "edit_batch",
   "edits": [
     {
-      "name": "Bayonetta",
+      "name": "This War of Mine: The Little Ones",
       "product": {
-        "price_cents": 8000
-      }
-    },
-    {
-      "name": "Need for Speed Heat",
-      "product": {
-        "price_cents": 9000
+        "price_cents": 3000
       }
     }
   ]

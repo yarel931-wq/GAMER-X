@@ -1,8 +1,14 @@
 {
-  "action": "edit_by_name",
-  "name": "Dead by Daylight: Capítulo Alan Wake (DLC)",
+  "action": "upsert_by_name",
   "product": {
-    "name": "Dead by Daylight: Capítulo Alan Wake",
-    "category": "Complemento Digital"
+    "name": "Evil Dead: The Game",
+    "description": "Código región Argentina.",
+    "category": "Videojuegos",
+    "platform": "Xbox",
+    "price_cents": 6000,
+    "original_price_cents": 15000,
+    "image_url": "https://cdn1.epicgames.com/offer/95e09a8c24c44684bca1a6f25aea920c/EGS_EvilDeadTheGame_SaberInteractiveInc_S2_1200x1600-8e839d708bc638cd58c219ae38d58f6f_1200x1600-8e839d708bc638cd58c219ae38d58f6f",
+    "available": true,
+    "featured": false
   }
 }

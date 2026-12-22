@@ -1,13 +1,13 @@
 {
   "action": "upsert_by_name",
-  "official_xbox_id": "C2HCDG7L1469",
+  "official_xbox_id": "BSZ576R612B0",
   "product": {
-    "name": "BioShock: The Collection",
+    "name": "This War of Mine: The Little Ones",
     "description": "Código región Turquía.",
     "category": "Videojuegos",
     "platform": "Xbox",
-    "price_cents": 12000,
-    "original_price_cents": 25000,
+    "price_cents": 4000,
+    "original_price_cents": 15000,
     "available": true,
     "featured": false
   }

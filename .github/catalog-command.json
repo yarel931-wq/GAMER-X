@@ -1,13 +1,13 @@
 {
   "action": "upsert_by_name",
-  "official_xbox_id": "9PCR9Q61R2H1",
+  "official_xbox_id": "BRZZLBF5T245",
   "product": {
-    "name": "Bayonetta",
+    "name": "Need for Speed Heat",
     "description": "Código región Argentina.",
     "category": "Videojuegos",
     "platform": "Xbox",
     "price_cents": 12000,
-    "original_price_cents": 25000,
+    "original_price_cents": 28000,
     "available": true,
     "featured": false
   }

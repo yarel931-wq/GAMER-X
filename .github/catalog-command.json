@@ -1,13 +1,13 @@
 {
-  "action": "add",
-  "official_xbox_id": "BV701FMDP6SX",
+  "action": "upsert_by_name",
+  "official_xbox_id": "9PCR9Q61R2H1",
   "product": {
-    "name": "Ultimate Marvel vs. Capcom 3",
+    "name": "Bayonetta",
     "description": "Código región Argentina.",
     "category": "Videojuegos",
     "platform": "Xbox",
-    "price_cents": 15000,
-    "original_price_cents": 30000,
+    "price_cents": 12000,
+    "original_price_cents": 25000,
     "available": true,
     "featured": false
   }

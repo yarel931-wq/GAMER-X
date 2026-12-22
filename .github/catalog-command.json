@@ -1,27 +1,17 @@
 {
-  "action": "upsert_batch",
-  "products": [
+  "action": "edit_batch",
+  "edits": [
     {
-      "name": "BioShock: The Collection",
-      "price_cents": 12000,
-      "original_price_cents": 25000,
-      "description": "Código región Turquía.",
-      "category": "Videojuegos",
-      "platform": "Xbox",
-      "available": true,
-      "featured": false,
-      "image_url": "https://gamer-x.pages.dev/apps.21645.65463610408817762.79858987-3454-4699-81bd-ab83e93fba47.836ba4bd-2b79-4935-995f-b28f280c439b.jpg"
+      "name": "Bayonetta",
+      "product": {
+        "price_cents": 8000
+      }
     },
     {
-      "name": "This War of Mine: The Little Ones",
-      "price_cents": 4000,
-      "original_price_cents": 15000,
-      "description": "Código región Turquía.",
-      "category": "Videojuegos",
-      "platform": "Xbox",
-      "available": true,
-      "featured": false,
-      "image_url": "https://gamer-x.pages.dev/apps.1291.69982232139578187.8434c7c8-a7be-445f-84d6-e65198d1af39.430a4f5a-9059-41f3-af79-1dee07e3d1dd%20(1).jpg"
+      "name": "Need for Speed Heat",
+      "product": {
+        "price_cents": 9000
+      }
     }
   ]
 }

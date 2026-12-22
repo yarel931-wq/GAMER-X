@@ -1,13 +1,13 @@
 {
   "action": "add",
-  "official_xbox_id": "9P5V3QQPKLXN",
+  "official_xbox_id": "C488J2NND5LJ",
   "product": {
-    "name": "The Crew 2 Special Edition",
+    "name": "Remothered: Tormented Fathers",
     "description": "Código región Argentina.",
     "category": "Videojuegos",
     "platform": "Xbox",
-    "price_cents": 18000,
-    "original_price_cents": 35000,
+    "price_cents": 5000,
+    "original_price_cents": 15000,
     "available": true,
     "featured": false
   }

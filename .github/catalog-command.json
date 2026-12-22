@@ -1,13 +1,13 @@
 {
   "action": "upsert_by_name",
+  "official_xbox_id": "C2HCDG7L1469",
   "product": {
-    "name": "Evil Dead: The Game",
-    "description": "Código región Argentina.",
+    "name": "BioShock: The Collection",
+    "description": "Código región Turquía.",
     "category": "Videojuegos",
     "platform": "Xbox",
-    "price_cents": 6000,
-    "original_price_cents": 15000,
-    "image_url": "https://cdn1.epicgames.com/offer/95e09a8c24c44684bca1a6f25aea920c/EGS_EvilDeadTheGame_SaberInteractiveInc_S2_1200x1600-8e839d708bc638cd58c219ae38d58f6f_1200x1600-8e839d708bc638cd58c219ae38d58f6f",
+    "price_cents": 12000,
+    "original_price_cents": 25000,
     "available": true,
     "featured": false
   }

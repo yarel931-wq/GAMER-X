@@ -28,6 +28,19 @@ jobs:
           def products():
               req=urllib.request.Request('https://gamer-x.pages.dev/api/products',headers={'User-Agent':'GamerX-Catalog/1.0','Accept':'application/json'})
               with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as r: return json.load(r)
+          if command.get('action')=='upsert_batch':
+              for item in command['products']:
+                  matches=[p for p in products() if p['name']==item['name'] and p['platform']==item['platform']]
+                  if len(matches)>1: raise SystemExit('Ambiguous product: '+item['name'])
+                  edit={'action':'edit','id':matches[0]['id'],'product':item} if matches else {'action':'add','product':item}
+                  req=urllib.request.Request('https://gamer-x.pages.dev/api/catalog-automation',data=json.dumps(edit).encode(),headers={'Authorization':'Bearer '+token,'Content-Type':'application/json','User-Agent':'GamerX-Catalog/1.0','Accept':'application/json'},method='POST')
+                  with urllib.request.build_opener(NoRedirect()).open(req,timeout=30) as response:
+                      if not json.load(response).get('ok'): raise SystemExit('Upsert failed')
+              rows=products()
+              for item in command['products']:
+                  if not any(p['name']==item['name'] and p['platform']==item['platform'] and p['price_cents']==item['price_cents'] and p.get('original_price_cents')==item['original_price_cents'] and p.get('description')==item['description'] for p in rows): raise SystemExit('Public API verification failed: '+item['name'])
+                  print('Public API verified: '+item['name'])
+              raise SystemExit(0)
           if command.get('action')=='edit_batch':
               rows=products()
               edits=[]

@@ -1,13 +1,13 @@
 {
   "action": "add",
-  "official_xbox_id": "BV05F8VT7JJ4",
+  "official_xbox_id": "9P5V3QQPKLXN",
   "product": {
-    "name": "The Crew 2",
+    "name": "The Crew 2 Special Edition",
     "description": "Código región Argentina.",
     "category": "Videojuegos",
     "platform": "Xbox",
-    "price_cents": 12000,
-    "original_price_cents": 25000,
+    "price_cents": 18000,
+    "original_price_cents": 35000,
     "available": true,
     "featured": false
   }

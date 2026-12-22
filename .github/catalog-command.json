@@ -1,14 +1,7 @@
 {
-  "action": "add",
-  "official_xbox_id": "9P3PRHMTG0L6",
+  "action": "edit_by_name",
+  "name": "Remothered: Broken Porcelain",
   "product": {
-    "name": "Remothered: Broken Porcelain",
-    "description": "Código región Argentina.",
-    "category": "Videojuegos",
-    "platform": "Xbox",
-    "price_cents": 9000,
-    "original_price_cents": 20000,
-    "available": true,
-    "featured": false
+    "description": "Código región Turquía."
   }
 }

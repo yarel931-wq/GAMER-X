@@ -1,13 +1,13 @@
 {
   "action": "upsert_by_name",
-  "official_xbox_id": "C19VR3KMN3ML",
+  "official_xbox_id": "C35S5BRNWL70",
   "product": {
-    "name": "Paquete de Familia EA",
+    "name": "Bob Esponja: Batalla por Fondo de Bikini – Rehydrated",
     "description": "Código región Argentina.",
     "category": "Videojuegos",
     "platform": "Xbox",
-    "price_cents": 9500,
-    "original_price_cents": 20000,
+    "price_cents": 12000,
+    "original_price_cents": 28000,
     "available": true,
     "featured": false
   }

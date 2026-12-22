@@ -1,14 +1,14 @@
 {
   "action": "add",
+  "official_xbox_id": "C1XHZ605DZPG",
   "product": {
-    "name": "Dead Island Definitive Collection",
+    "name": "Resident Evil 4 (2005)",
     "description": "Código región Argentina.",
     "category": "Videojuegos",
     "platform": "Xbox",
-    "price_cents": 8000,
+    "price_cents": 9000,
     "original_price_cents": 15000,
     "available": true,
-    "featured": false,
-    "image_url": ""
+    "featured": false
   }
 }

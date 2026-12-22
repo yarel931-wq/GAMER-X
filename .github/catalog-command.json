@@ -1,13 +1,13 @@
 {
   "action": "upsert_by_name",
-  "official_xbox_id": "BRZZLBF5T245",
+  "official_xbox_id": "C19VR3KMN3ML",
   "product": {
-    "name": "Need for Speed Heat",
+    "name": "Paquete de Familia EA",
     "description": "Código región Argentina.",
     "category": "Videojuegos",
     "platform": "Xbox",
-    "price_cents": 12000,
-    "original_price_cents": 28000,
+    "price_cents": 6500,
+    "original_price_cents": 15000,
     "available": true,
     "featured": false
   }

@@ -1,13 +1,8 @@
 {
-  "action": "upsert_by_name",
-  "official_xbox_id": "9N40PFB0KL6N",
+  "action": "edit_by_name",
+  "name": "Dead by Daylight: Capítulo Alan Wake (DLC)",
   "product": {
-    "name": "Dead by Daylight: Capítulo Alan Wake (DLC)",
-    "description": "Complemento de Dead by Daylight. Requiere el juego base. Código región Argentina.",
-    "category": "Videojuegos",
-    "platform": "Xbox",
-    "price_cents": 8000,
-    "available": true,
-    "featured": false
+    "name": "Dead by Daylight: Capítulo Alan Wake",
+    "category": "Complemento Digital"
   }
 }

@@ -1,13 +1,13 @@
 {
   "action": "add",
-  "official_xbox_id": "C488J2NND5LJ",
+  "official_xbox_id": "9P3PRHMTG0L6",
   "product": {
-    "name": "Remothered: Tormented Fathers",
+    "name": "Remothered: Broken Porcelain",
     "description": "Código región Argentina.",
     "category": "Videojuegos",
     "platform": "Xbox",
-    "price_cents": 5000,
-    "original_price_cents": 15000,
+    "price_cents": 9000,
+    "original_price_cents": 20000,
     "available": true,
     "featured": false
   }

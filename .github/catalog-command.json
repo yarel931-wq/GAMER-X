@@ -1,11 +1,14 @@
 {
-  "action": "edit_batch",
-  "edits": [
-    {
-      "name": "This War of Mine: The Little Ones",
-      "product": {
-        "price_cents": 3000
-      }
-    }
-  ]
+  "action": "upsert_by_name",
+  "official_xbox_id": "BTC0L0BW6LWC",
+  "product": {
+    "name": "Mortal Kombat 11",
+    "description": "Código región Argentina.",
+    "category": "Videojuegos",
+    "platform": "Xbox",
+    "price_cents": 7000,
+    "original_price_cents": 15000,
+    "available": true,
+    "featured": false
+  }
 }

@@ -1,13 +1,12 @@
 {
   "action": "upsert_by_name",
+  "official_xbox_id": "9N40PFB0KL6N",
   "product": {
-    "name": "Paquete de Familia EA",
-    "description": "Código región Argentina.",
+    "name": "Dead by Daylight: Capítulo Alan Wake (DLC)",
+    "description": "Complemento de Dead by Daylight. Requiere el juego base. Código región Argentina.",
     "category": "Videojuegos",
     "platform": "Xbox",
-    "price_cents": 6500,
-    "original_price_cents": 20000,
-    "image_url": "https://gamer-x.pages.dev/paquete-familiarea-40b52e7a26e9bd2f8617258253796330-1024-1024-f395f80eea79fb263917499494427687-480-0.jpg",
+    "price_cents": 8000,
     "available": true,
     "featured": false
   }

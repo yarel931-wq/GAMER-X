@@ -1,14 +1,25 @@
 {
-  "action": "upsert_by_name",
-  "official_xbox_id": "BSZ576R612B0",
-  "product": {
-    "name": "This War of Mine: The Little Ones",
-    "description": "Código región Turquía.",
-    "category": "Videojuegos",
-    "platform": "Xbox",
-    "price_cents": 4000,
-    "original_price_cents": 15000,
-    "available": true,
-    "featured": false
-  }
+  "action": "upsert_batch",
+  "products": [
+    {
+      "name": "BioShock: The Collection",
+      "price_cents": 12000,
+      "original_price_cents": 25000,
+      "description": "Código región Turquía.",
+      "category": "Videojuegos",
+      "platform": "Xbox",
+      "available": true,
+      "featured": false
+    },
+    {
+      "name": "This War of Mine: The Little Ones",
+      "price_cents": 4000,
+      "original_price_cents": 15000,
+      "description": "Código región Turquía.",
+      "category": "Videojuegos",
+      "platform": "Xbox",
+      "available": true,
+      "featured": false
+    }
+  ]
 }

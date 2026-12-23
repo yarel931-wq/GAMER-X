@@ -1,16 +1,11 @@
 {
-  "action": "upsert_batch",
-  "products": [
+  "action": "edit_batch",
+  "edits": [
     {
       "name": "Tarjeta de regalo digital para Nintendo eShop: $200 MXN",
-      "description": "Código región México.",
-      "category": "Tarjetas de regalo",
-      "platform": "Nintendo",
-      "price_cents": 15000,
-      "original_price_cents": 20000,
-      "available": true,
-      "featured": false,
-      "image_url": "https://store-uat.nintendo.mx/media/catalog/product/cache/0222ae46425effc3689dc5b2c07f557f/m/e/mex_200_mario_1920x1080.png"
+      "product": {
+        "image_url": "https://gamer-x.pages.dev/IMG-20260330-WA0006.jpg"
+      }
     }
   ]
 }

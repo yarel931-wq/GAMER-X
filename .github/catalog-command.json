@@ -2,15 +2,15 @@
   "action": "upsert_batch",
   "products": [
     {
-      "name": "Mortal Kombat 11",
-      "description": "Código región Argentina.",
-      "category": "Videojuegos",
-      "platform": "Xbox",
-      "price_cents": 7000,
-      "original_price_cents": 15000,
+      "name": "Tarjeta de regalo digital para Nintendo eShop: $200 MXN",
+      "description": "Código región México.",
+      "category": "Tarjetas de regalo",
+      "platform": "Nintendo",
+      "price_cents": 15000,
+      "original_price_cents": 20000,
       "available": true,
       "featured": false,
-      "image_url": "https://gamer-x.pages.dev/apps.9688.70804610839547354.8da93c46-fd13-4b16-8ebe-e8e02c53d93e.09c2e91e-28bd-4f6f-bfd6-79d6b241667a.jpg"
+      "image_url": "https://store-uat.nintendo.mx/media/catalog/product/cache/0222ae46425effc3689dc5b2c07f557f/m/e/mex_200_mario_1920x1080.png"
     }
   ]
 }

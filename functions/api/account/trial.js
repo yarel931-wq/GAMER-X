@@ -25,7 +25,8 @@ const admin=await sessionValid(request,env),t=token(request),th=t?await hash(t):
 const a=th?await db.prepare("SELECT c.id,c.created,n.username FROM gx_wallet_clients c LEFT JOIN gx_wallet_names n ON n.client_id=c.id JOIN gx_wallet_sessions s ON s.client_id=c.id WHERE s.token=? AND s.expires>?").bind(th,Date.now()).first():null;
 const balance=async id=>(await db.prepare("SELECT COALESCE(SUM(amount+bonus),0) AS b FROM gx_wallet_moves WHERE client_id=?").bind(id).first()).b;
 const moves=async id=>(await db.prepare("SELECT * FROM gx_wallet_moves WHERE client_id=? ORDER BY seq DESC").bind(id).all()).results;
-if(!post){const clients=admin?(await db.prepare("SELECT c.id,c.created,n.username,COALESCE(SUM(m.amount+m.bonus),0) balance_cents,COUNT(CASE WHEN m.kind='credit' THEN 1 END) credits FROM gx_wallet_clients c LEFT JOIN gx_wallet_names n ON n.client_id=c.id LEFT JOIN gx_wallet_moves m ON m.client_id=c.id GROUP BY c.id ORDER BY c.created DESC,c.id").all()).results:[];return reply({canCreate:!!settings.registration,...(admin?{settings}:{}),account:a?{...a,balance_cents:await balance(a.id)}:null,moves:a?await moves(a.id):[],clients,adminMoves:admin?(await db.prepare("SELECT * FROM gx_wallet_moves ORDER BY seq DESC").all()).results:[]})}
+if(admin && !post)await ensureAdjustments(db);
+if(!post){const clients=admin?(await db.prepare("SELECT c.id,c.created,n.username,COALESCE(SUM(m.amount+m.bonus),0) balance_cents,COUNT(CASE WHEN m.kind='credit' THEN 1 END) credits FROM gx_wallet_clients c LEFT JOIN gx_wallet_names n ON n.client_id=c.id LEFT JOIN gx_wallet_moves m ON m.client_id=c.id GROUP BY c.id ORDER BY c.created DESC,c.id").all()).results:[];return reply({canCreate:!!settings.registration,...(admin?{settings}:{}),account:a?{...a,balance_cents:await balance(a.id)}:null,moves:a?await moves(a.id):[],clients,adminMoves:admin?(await db.prepare("SELECT m.*,a.reason FROM gx_wallet_moves m LEFT JOIN gx_wallet_adjustments a ON m.id=a.id ORDER BY m.seq DESC").all()).results:[]})}
 const raw=await request.text();if(raw.length>8192)return reply({error:"Solicitud demasiado grande"},413);const b=JSON.parse(raw),id=norm(b.id);
 if(b.action==="saveSettings"){if(!admin)return reply({error:"No autorizado"},403);const v=b.settings;if(!v||!["registration","credit","transfer","purchase"].every(k=>typeof v[k]==="boolean"))return reply({error:"Configuración inválida"},400);await db.prepare("INSERT INTO gx_wallet_settings(id,registration,credit,transfer,purchase) VALUES(1,?,?,?,?) ON CONFLICT(id) DO UPDATE SET registration=excluded.registration,credit=excluded.credit,transfer=excluded.transfer,purchase=excluded.purchase").bind(+v.registration,+v.credit,+v.transfer,+v.purchase).run();return reply({ok:true,settings:v})}
 if(b.action==="create"&&!settings.registration)return reply({error:"Registro temporalmente desactivado"},403);
@@ -38,6 +39,33 @@ const lim=await db.prepare("INSERT INTO gx_wallet_attempts(key,n,until) VALUES(?
 if(b.action==="create"){const username=String(b.username||"").trim();if(!/^[a-zA-Z0-9_.]{3,24}$/.test(username)||/^GX-/i.test(username))return reply({error:"Usuario: 3 a 24 letras, números, puntos o guiones bajos"},400);if(await db.prepare("SELECT 1 FROM gx_wallet_names WHERE username=?").bind(username).first())return reply({error:"Nombre de usuario ocupado"},409);if(!valid(b.password))return reply({error:"Usa entre 8 y 128 caracteres"},400);const id="GX-"+random(8).toUpperCase(),salt=random(16),recovery=random(24);await db.batch([db.prepare("INSERT INTO gx_wallet_clients(id,salt,password_hash,recovery_hash) VALUES(?,?,?,?)").bind(id,salt,await derive(b.password,salt),await hash(recovery)),db.prepare("INSERT INTO gx_wallet_names(username,client_id) VALUES(?,?)").bind(username,id)]);return reply({id,username,recovery})}
 if(b.action==="login"){const c=await db.prepare("SELECT c.* FROM gx_wallet_clients c LEFT JOIN gx_wallet_names n ON n.client_id=c.id WHERE c.id=? OR n.username=? COLLATE NOCASE").bind(id,id).first();if(!c||!valid(b.password)||await derive(b.password,c.salt)!==c.password_hash)return reply({error:"Credenciales incorrectas"},401);const t=random(32);await db.prepare("INSERT INTO gx_wallet_sessions VALUES(?,?,?)").bind(await hash(t),c.id,Date.now()+28800000).run();return reply({ok:true},200,"__Host-gxtrial="+t+"; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=28800")}
 if(b.action==="logout"){if(th)await db.prepare("DELETE FROM gx_wallet_sessions WHERE token=?").bind(th).run();return reply({ok:true},200,"__Host-gxtrial=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0")}
+if(b.action==="deduct"){
+ if(!admin)return reply({error:"No autorizado"},403);
+ const {amount,expected,reference}=b,reason=typeof b.reason==="string"?b.reason.trim():"";
+ if(!id||!Number.isSafeInteger(amount)||amount<1||!Number.isSafeInteger(expected)||expected<0||
+    !reason||reason.length>500||typeof reference!=="string"||!/^[a-z0-9_-]{8,80}$/i.test(reference))
+   return reply({error:"Verifica el cliente, el monto y el motivo."},400);
+ if(amount>expected)return reply({error:"Saldo insuficiente."},409);
+ await ensureAdjustments(db);
+ const ref="DEDUCT-"+reference.toUpperCase();
+ // The balance check, debit and private note share one D1 transaction.
+ const [,,receipt]=await db.batch([
+   db.prepare(`INSERT INTO gx_wallet_moves(id,client_id,kind,amount,bonus)
+     SELECT ?,id,'deduction',?,0 FROM gx_wallet_clients
+     WHERE id=? AND (SELECT COALESCE(SUM(amount+bonus),0) FROM gx_wallet_moves WHERE client_id=?)=?
+     ON CONFLICT(id) DO NOTHING`).bind(ref,-amount,id,id,expected),
+   db.prepare(`INSERT INTO gx_wallet_adjustments(id,reason,previous_balance)
+     SELECT id,?,? FROM gx_wallet_moves WHERE id=? AND kind='deduction'
+     ON CONFLICT(id) DO NOTHING`).bind(reason,expected,ref),
+   db.prepare(`SELECT m.client_id,m.amount,a.reason,a.previous_balance
+     FROM gx_wallet_moves m JOIN gx_wallet_adjustments a ON a.id=m.id WHERE m.id=?`).bind(ref)
+ ]);
+ const row=receipt.results[0];
+ if(!row)return reply({error:"El saldo cambió o el cliente ya no existe. Actualiza y verifica el saldo."},409);
+ if(row.client_id!==id||row.amount!==-amount||row.reason!==reason||row.previous_balance!==expected)
+   return reply({error:"Referencia ya registrada con otros datos."},409);
+ return reply({ok:true,id,reference:ref,amount,before:expected,after:expected-amount});
+}
 if(b.action==="transfer"){
 if(!admin)return reply({error:"No autorizado"},403);
 const dest=norm(b.destination),amount=b.amount,reason=typeof b.reason==="string"?b.reason.trim():"";
@@ -70,3 +98,7 @@ const salt=random(16),ph=await derive(b.password,salt),recovery=b.action==="reco
 const result=await db.batch([db.prepare("UPDATE gx_wallet_clients SET salt=?,password_hash=?,recovery_hash=? WHERE id=? AND password_hash=? AND recovery_hash=?").bind(salt,ph,recovery?await hash(recovery):c.recovery_hash,target,c.password_hash,c.recovery_hash),db.prepare("DELETE FROM gx_wallet_sessions WHERE client_id=?").bind(target)]);if(!result[0].meta.changes)return reply({error:"La cuenta cambió; intenta nuevamente"},409);return reply({ok:true,...(recovery?{recovery}:{})})}
 return reply({error:"Acción no disponible"},400);
 }catch{return reply({error:"No se pudo completar la operación"},500)}}
+
+function ensureAdjustments(db){
+ return db.prepare("CREATE TABLE IF NOT EXISTS gx_wallet_adjustments (id TEXT PRIMARY KEY, reason TEXT NOT NULL, previous_balance INTEGER NOT NULL)").run();
+}

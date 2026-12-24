@@ -1,11 +1,16 @@
 {
-  "action": "edit_batch",
-  "edits": [
+  "action": "upsert_batch",
+  "products": [
     {
-      "name": "Tarjeta de regalo digital para Nintendo eShop: $200 MXN",
-      "product": {
-        "image_url": "https://raw.githubusercontent.com/yarel931-wq/GAMER-X/c38e7760ce702378b3f18f090a90421925f4ff88/nintendo-eshop-card-200-mxn-mexico-account-696187.3.jpg"
-      }
+      "name": "Fortnite – Paquete Leyendas de menta",
+      "description": "Código región global.",
+      "category": "Complemento Digital",
+      "platform": "Xbox",
+      "price_cents": 12500,
+      "original_price_cents": 18000,
+      "image_url": "https://cdn1.epicgames.com/offer/fn/ES-MX_FN_MintyLegends_Store_Portrait_1200x1600-7ce227218ec223406f62f7d91ef3ed1e",
+      "available": true,
+      "featured": false
     }
   ]
 }
